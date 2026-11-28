@@ -23,6 +23,17 @@ public sealed class KioskOptions
     public StockOptions Stock { get; init; } = new();
 }
 
+/// <summary>"Database" section: local SQL Server in production, SQLite file for demo/simulator mode.</summary>
+public sealed class DatabaseOptions
+{
+    public const string Section = "Database";
+    /// <summary>"SqlServer" or "Sqlite".</summary>
+    public string Provider { get; init; } = "SqlServer";
+    public string ConnectionString { get; init; } = "Server=.\\SQLEXPRESS;Database=Vending;Trusted_Connection=True;TrustServerCertificate=True";
+    /// <summary>Fill an empty database with the demo catalogue (simulator mode only).</summary>
+    public bool SeedDemoData { get; init; }
+}
+
 public sealed class ShopOptions
 {
     /// <summary>Identifier of this payment module in the backoffice.</summary>
@@ -89,6 +100,9 @@ public sealed class PaymentOptions
     /// <summary>Daily télécollecte time (local).</summary>
     public TimeOnly SettlementTime { get; init; } = new(3, 0);
 
+    /// <summary>"Cf7000" or "Simulator".</summary>
+    public string CoinChanger { get; init; } = "Cf7000";
+
     /// <summary>Smallest coin the changer gives back.</summary>
     public decimal CashChangeStep { get; init; } = 0.05m;
 }
@@ -149,6 +163,9 @@ public sealed class HomeScreenOptions
 {
     /// <summary>Idle time on the home screen before the video loop starts (old TimerVideoPromo).</summary>
     public int IdleSecondsBeforeVideos { get; init; } = 30;
+    /// <summary>Folder with the home-screen videos (synced from the backoffice), played in name order.</summary>
+    public string VideoFolder { get; init; } = "videos";
+
     /// <summary>An unfinished order is abandoned after this much inactivity.</summary>
     public int SessionTimeoutSeconds { get; init; } = 90;
 }

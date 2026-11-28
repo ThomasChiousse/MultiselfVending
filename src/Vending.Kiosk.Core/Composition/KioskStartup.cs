@@ -1,0 +1,96 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Vending.Application.Configuration;
+using Vending.Application.Dispensing;
+using Vending.Application.Sales;
+using Vending.Hardware.Abstractions.Cash;
+using Vending.Hardware.Abstractions.Payment;
+using Vending.Hardware.Jofemar.JConnect;
+using Vending.Hardware.Jofemar.Vision;
+using Vending.Kiosk.Core.Infrastructure;
+using Vending.Persistence;
+
+namespace Vending.Kiosk.Core.Composition;
+
+/// <summary>
+/// Start-up sequence, before the first customer: database ready → unfinished sales recovered →
+/// catalogue and stock loaded → devices opened and configured.
+/// </summary>
+public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisposable
+{
+    private readonly ILogger _logger = services.GetService<ILogger<KioskStartup>>() ?? (ILogger)NullLogger.Instance;
+    private readonly CancellationTokenSource _stop = new();
+    private Task? _visionPump;
+
+    public async Task<KioskContext> StartAsync(CancellationToken cancellationToken = default)
+    {
+        var options = services.GetRequiredService<KioskOptions>();
+        var database = services.GetRequiredService<DatabaseOptions>();
+        var clock = services.GetRequiredService<TimeProvider>();
+        var contexts = services.GetRequiredService<IDbContextFactory<VendingDbContext>>();
+
+        await using (var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (db.Database.IsSqlite()) await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
+            else await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            if (database.SeedDemoData) DemoData.Seed(db, DateOnly.FromDateTime(clock.GetLocalNow().DateTime));
+        }
+
+        await OpenDevicesAsync(options, cancellationToken).ConfigureAwait(false);
+
+        var journal = services.GetRequiredService<EfSaleJournal>();
+        var terminal = services.GetService<IPaymentTerminal>();
+        var recovered = await new SaleRecovery(journal, journal, terminal, services.GetService<ILogger<SaleRecovery>>())
+            .RecoverAsync(cancellationToken).ConfigureAwait(false);
+        if (recovered.Count > 0) LogRecovered(recovered.Count);
+
+        var catalog = await services.GetRequiredService<CatalogStore>().LoadAsync(cancellationToken).ConfigureAwait(false);
+        var inventory = await services.GetRequiredService<InventoryStore>().LoadAsync(cancellationToken).ConfigureAwait(false);
+
+        var orchestrator = services.GetRequiredService<DispenseOrchestrator>();
+        var card = terminal is null ? null : new CardSaleProcessor(terminal, orchestrator, services.GetService<ILogger<CardSaleProcessor>>());
+        var changer = services.GetService<ICoinChanger>();
+        var cash = changer is null ? null : new CashSaleProcessor(changer, orchestrator);
+
+        return new KioskContext(options, catalog, inventory, clock, journal, card, cash);
+    }
+
+    private async Task OpenDevicesAsync(KioskOptions options, CancellationToken ct)
+    {
+        if (services.GetService<JConnectLink>() is { } link)
+        {
+            var vision = services.GetRequiredService<VisionClient>();
+            await link.StartAsync(ct).ConfigureAwait(false);
+            _visionPump = vision.RunAsync(_stop.Token);
+            await vision.EnableExtendedDispenseStatusAsync().ConfigureAwait(false);
+            await vision.SetWaitTimingsAsync(options.Dispensing.CollectionWaitMinutes, 0, 10).ConfigureAwait(false);
+            foreach (var m in options.Jsd.Machines)
+            {
+                await vision.SetTemperatureAsync(m.Number, m.TemperatureSetpoint, m.CoolUnitOn).ConfigureAwait(false);
+                await vision.SetLightAsync(m.Number, m.LightOn).ConfigureAwait(false);
+            }
+        }
+
+        if (services.GetService<ICoinChanger>() is { } changer)
+            await changer.OpenAsync(ct).ConfigureAwait(false);
+    }
+
+    private int _disposed;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
+        await _stop.CancelAsync().ConfigureAwait(false);
+        if (_visionPump is not null)
+        {
+            try { await _visionPump.ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+        }
+        _stop.Dispose();
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} unfinished sale(s) closed at start-up")]
+    private partial void LogRecovered(int count);
+}

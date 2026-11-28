@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Home.Title" xml:space="preserve"><value>Welcome</value></data>
+  <data name="Home.Touch" xml:space="preserve"><value>Touch the screen to start</value></data>
+  <data name="Common.Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common.Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Catalog.Menus" xml:space="preserve"><value>Meal deals</value></data>
+  <data name="Catalog.SoldOut" xml:space="preserve"><value>Sold out</value></data>
+  <data name="Catalog.HappyHour" xml:space="preserve"><value>Happy hour</value></data>
+  <data name="Catalog.Promo" xml:space="preserve"><value>Deal</value></data>
+  <data name="Catalog.Age" xml:space="preserve"><value>{0}+</value></data>
+  <data name="Catalog.From" xml:space="preserve"><value>from {0}</value></data>
+  <data name="Cart.Title" xml:space="preserve"><value>My cart</value></data>
+  <data name="Cart.Empty" xml:space="preserve"><value>Your cart is empty</value></data>
+  <data name="Cart.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Cart.Checkout" xml:space="preserve"><value>Pay</value></data>
+  <data name="Cart.CancelOrder" xml:space="preserve"><value>Cancel order</value></data>
+  <data name="Cart.Items" xml:space="preserve"><value>{0} item(s)</value></data>
+  <data name="Menu.ChooseOne" xml:space="preserve"><value>Choose 1 item</value></data>
+  <data name="Menu.ChooseExactly" xml:space="preserve"><value>Choose {0} items</value></data>
+  <data name="Menu.ChooseUpTo" xml:space="preserve"><value>Choose up to {0} item(s)</value></data>
+  <data name="Menu.ChooseBetween" xml:space="preserve"><value>Choose {0} to {1} items</value></data>
+  <data name="Menu.Optional" xml:space="preserve"><value>Optional</value></data>
+  <data name="Menu.Add" xml:space="preserve"><value>Add to cart</value></data>
+  <data name="Recommendations.Title" xml:space="preserve"><value>You might also like</value></data>
+  <data name="Recommendations.Continue" xml:space="preserve"><value>Continue to payment</value></data>
+  <data name="Payment.Title" xml:space="preserve"><value>How would you like to pay?</value></data>
+  <data name="Payment.Card" xml:space="preserve"><value>Bank card</value></data>
+  <data name="Payment.Cash" xml:space="preserve"><value>Cash</value></data>
+  <data name="Payment.ExactChange" xml:space="preserve"><value>Please use exact change</value></data>
+  <data name="Sale.PresentCard" xml:space="preserve"><value>Present your card on the terminal</value></data>
+  <data name="Sale.InsertCoins" xml:space="preserve"><value>Insert your coins</value></data>
+  <data name="Sale.Inserted" xml:space="preserve"><value>Inserted: {0}</value></data>
+  <data name="Sale.Remaining" xml:space="preserve"><value>Still to pay: {0}</value></data>
+  <data name="Sale.Dispensing" xml:space="preserve"><value>Dispensing…</value></data>
+  <data name="Sale.Collect" xml:space="preserve"><value>Please collect your items from the hatch</value></data>
+  <data name="Sale.Finishing" xml:space="preserve"><value>Finishing payment…</value></data>
+  <data name="Sale.Declined" xml:space="preserve"><value>Payment declined</value></data>
+  <data name="Sale.Cancelled" xml:space="preserve"><value>Payment cancelled</value></data>
+  <data name="Sale.TerminalError" xml:space="preserve"><value>The payment terminal is not responding</value></data>
+  <data name="Sale.NotAvailable" xml:space="preserve"><value>Some items are no longer available; your cart has been updated.</value></data>
+  <data name="Sale.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Sale.OtherPayment" xml:space="preserve"><value>Other payment method</value></data>
+  <data name="Unit.Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Unit.Falling" xml:space="preserve"><value>On its way</value></data>
+  <data name="Unit.Delivered" xml:space="preserve"><value>Dispensed</value></data>
+  <data name="Unit.Failed" xml:space="preserve"><value>Not dispensed</value></data>
+  <data name="Thanks.Title" xml:space="preserve"><value>Thank you, see you soon!</value></data>
+  <data name="Thanks.Charged" xml:space="preserve"><value>Amount paid: {0}</value></data>
+  <data name="Thanks.Refunded" xml:space="preserve"><value>You were not charged {0} for items that were not dispensed.</value></data>
+  <data name="Thanks.Owed" xml:space="preserve"><value>We could not give back {0}. It will be refunded: please contact the operator.</value></data>
+  <data name="Thanks.CaptureProblem" xml:space="preserve"><value>Your payment could not be finalised. The operator has been notified.</value></data>
+  <data name="Thanks.NewOrder" xml:space="preserve"><value>New order</value></data>
+  <data name="Maintenance.Busy" xml:space="preserve"><value>Maintenance in progress…</value></data>
+</root>

@@ -1,0 +1,57 @@
+using Vending.Application.Catalog;
+using Vending.Application.Configuration;
+using Vending.Application.Dispensing;
+using Vending.Application.Sales;
+using Vending.Domain.Catalog;
+using Vending.Domain.Pricing;
+using Vending.Domain.Sales;
+using Vending.Domain.Stock;
+
+namespace Vending.Kiosk.Core.Infrastructure;
+
+/// <summary>
+/// What the screens work with: the current catalogue and stock, and the sale processors for the enabled
+/// payment means. Built at start-up (<see cref="KioskStartup"/>); the catalogue is swapped when the backoffice pushes one.
+/// </summary>
+public sealed class KioskContext
+{
+    public KioskContext(KioskOptions options, CatalogSnapshot catalog, Inventory inventory, TimeProvider clock,
+        ISaleJournal journal, CardSaleProcessor? card, CashSaleProcessor? cash)
+    {
+        Options = options;
+        Catalog = catalog;
+        Inventory = inventory;
+        Clock = clock;
+        Journal = journal;
+        Card = card;
+        Cash = cash;
+    }
+
+    public KioskOptions Options { get; }
+    public CatalogSnapshot Catalog { get; set; }
+    public Inventory Inventory { get; set; }
+    public TimeProvider Clock { get; }
+    public ISaleJournal Journal { get; }
+    public CardSaleProcessor? Card { get; }
+    public CashSaleProcessor? Cash { get; }
+
+    public DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    public PriceCalculator Pricing => new(Options.Features.HappyHours ? Catalog.HappyHours : [], Clock);
+
+    public ProductDispenseInfo DispenseInfo(int productId) =>
+        Catalog.FindProduct(productId) is { } p ? new ProductDispenseInfo(p.IsHeavyOrFragile, p.DispenseOverride) : new ProductDispenseInfo(false);
+
+    /// <summary>True when the cart's units plus <paramref name="extra"/> can all be dispensed right now.</summary>
+    public bool CanServe(Cart cart, IEnumerable<int> extra)
+    {
+        ArgumentNullException.ThrowIfNull(cart);
+        var wanted = cart.RequestedUnits().ToDictionary(kv => kv.Key, kv => kv.Value);
+        foreach (var id in extra) wanted[id] = wanted.GetValueOrDefault(id) + 1;
+        return DispensePlanner.Plan(Inventory, wanted, Today, id => DispenseInfo(id).HeavyOrFragile).IsComplete;
+    }
+
+    /// <summary>Products physically loaded in the machine (reachable or behind others).</summary>
+    public bool IsStocked(Product product) =>
+        Inventory.Channels.Any(c => c.Batches.Any(b => b.ProductId == product.Id && !b.IsExpired(Today)));
+}

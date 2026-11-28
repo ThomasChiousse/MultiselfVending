@@ -44,6 +44,7 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         Func<int, ProductDispenseInfo> productInfo,
         DateOnly today,
         ISaleJournal? journal = null,
+        ISaleProgress? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cart);
@@ -59,6 +60,7 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         journal ??= NullSaleJournal.Instance;
         var saleId = journal.Start(cart, PaymentMethod.Card);
         var total = cart.TotalInclVat;
+        progress?.Stage(SaleStage.WaitingForPayment);
         var auth = await terminal.AuthorizeAsync(total, cancellationToken).ConfigureAwait(false);
         if (!auth.IsApproved)
         {
@@ -69,12 +71,16 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
 
         // From here on the customer's money is reserved: dispensing and capture must not be cancelled half-way.
         journal.Authorized(saleId, auth);
-        var report = await orchestrator.RunAsync(inventory, requested, productInfo, today, journal.Dispensing(saleId), CancellationToken.None)
+        progress?.Stage(SaleStage.Dispensing);
+        var report = await orchestrator.RunAsync(inventory, requested, productInfo, today,
+                new ProgressJournal(journal.Dispensing(saleId), progress), CancellationToken.None)
             .ConfigureAwait(false);
 
         var refund = UnitShares.RefundFor(cart.Lines, report.NotDelivered);
         var charge = total - refund;
+        progress?.Stage(SaleStage.Completing);
         var completion = await terminal.CompleteAsync(auth, charge, CancellationToken.None).ConfigureAwait(false);
+        progress?.Stage(SaleStage.Done);
 
         if (!completion.IsApproved)
         {

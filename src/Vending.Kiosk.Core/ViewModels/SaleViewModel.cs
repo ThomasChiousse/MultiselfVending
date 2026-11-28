@@ -1,0 +1,225 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Vending.Application.Sales;
+using Vending.Hardware.Abstractions.Dispensing;
+using Vending.Hardware.Abstractions.Payment;
+
+namespace Vending.Kiosk.Core.ViewModels;
+
+public enum SalePhase { Paying, Dispensing, Finishing, Problem }
+
+public enum UnitState { Waiting, Falling, Delivered, Failed }
+
+public sealed partial class SaleUnitViewModel(int productId, string name, Localization.Localizer l) : ObservableObject
+{
+    public int ProductId { get; } = productId;
+    public string Name { get; } = name;
+    public Guid? AttemptId { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText))]
+    private UnitState _state;
+
+    public string StateText => State switch
+    {
+        UnitState.Waiting => l["Unit.Waiting"],
+        UnitState.Falling => l["Unit.Falling"],
+        UnitState.Delivered => l["Unit.Delivered"],
+        _ => l["Unit.Failed"],
+    };
+}
+
+/// <summary>
+/// Payment, then dispensing, on one screen. Problems (declined card, cancelled) offer retry / other means / back.
+/// Implements <see cref="ISaleProgress"/>: progress arrives on background threads and is posted to the UI.
+/// </summary>
+public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
+{
+    private readonly ShellViewModel _shell;
+    private CashSale? _cash;
+
+    public SaleViewModel(ShellViewModel shell, PaymentMethod method) : base(shell.L)
+    {
+        _shell = shell;
+        Method = method;
+        foreach (var (productId, count) in shell.Cart!.RequestedUnits())
+            for (var i = 0; i < count; i++)
+                Units.Add(new SaleUnitViewModel(productId, shell.Product(productId)?.Name.Get(L.CatalogLanguage) ?? "?", L));
+        TotalText = L.Money(shell.Cart.TotalInclVat);
+    }
+
+    public PaymentMethod Method { get; }
+    public bool IsCash => Method == PaymentMethod.Cash;
+    public ObservableCollection<SaleUnitViewModel> Units { get; } = [];
+    public string TotalText { get; }
+
+    [ObservableProperty] private SalePhase _phase = SalePhase.Paying;
+    [ObservableProperty] private string _instruction = "";
+    [ObservableProperty] private string? _insertedText;
+    [ObservableProperty] private string? _remainingText;
+    [ObservableProperty] private string? _problemText;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    private bool _canCancel;
+
+    public bool CanUseOtherPayment => _shell.AvailablePaymentMethods.Count > 1;
+
+    /// <summary>Never send the customer home while money is involved.</summary>
+    public override bool AllowsInactivityTimeout => Phase == SalePhase.Problem;
+
+    public void Start()
+    {
+        Phase = SalePhase.Paying;
+        ProblemText = null;
+        if (Method == PaymentMethod.Card) _ = RunCardAsync();
+        else StartCash();
+    }
+
+    private async Task RunCardAsync()
+    {
+        Instruction = L["Sale.PresentCard"];
+        var ctx = _shell.Context;
+        CardSaleResult result;
+        try
+        {
+            result = await ctx.Card!.RunAsync(_shell.Cart!, ctx.Inventory, ctx.DispenseInfo, ctx.Today, ctx.Journal, this).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _shell.Ui.Post(() => ShowProblem(ex.Message));
+            return;
+        }
+
+        _shell.Ui.Post(() =>
+        {
+            switch (result.Status)
+            {
+                case CardSaleStatus.NotAvailable:
+                    _shell.CartNoLongerAvailable(result.Missing!);
+                    break;
+                case CardSaleStatus.PaymentNotAuthorized:
+                    ShowProblem(result.Authorization?.Outcome switch
+                    {
+                        PaymentOutcome.Declined => L["Sale.Declined"],
+                        PaymentOutcome.Cancelled => L["Sale.Cancelled"],
+                        _ => L["Sale.TerminalError"],
+                    });
+                    break;
+                default:
+                    MarkUndelivered();
+                    _shell.ShowThanks(result.Charged, result.Refunded, 0, result.Status == CardSaleStatus.CaptureFailed);
+                    break;
+            }
+        });
+    }
+
+    private void StartCash()
+    {
+        var ctx = _shell.Context;
+        _cash = ctx.Cash!.Start(_shell.Cart!, ctx.Inventory, ctx.DispenseInfo, ctx.Today, out var notAvailable, ctx.Journal, this);
+        if (_cash is null)
+        {
+            _shell.CartNoLongerAvailable(notAvailable!.Missing!);
+            return;
+        }
+        Instruction = L["Sale.InsertCoins"];
+        CanCancel = true;
+        UpdateCash(0);
+        _cash.Session.Progress += (_, inserted) => _shell.Ui.Post(() => UpdateCash(inserted));
+        _ = FinishCashAsync(_cash);
+    }
+
+    private void UpdateCash(decimal inserted)
+    {
+        InsertedText = L.Format("Sale.Inserted", L.Money(inserted));
+        RemainingText = L.Format("Sale.Remaining", L.Money(_cash?.Session.Remaining ?? 0));
+    }
+
+    private async Task FinishCashAsync(CashSale sale)
+    {
+        var result = await sale.Result.ConfigureAwait(false);
+        _shell.Ui.Post(() =>
+        {
+            if (result.Status == CashSaleStatus.Cancelled)
+            {
+                if (result.Owed > 0) _shell.ShowThanks(0, 0, result.Owed, false);
+                else ShowProblem(L["Sale.Cancelled"]);
+                return;
+            }
+            MarkUndelivered();
+            _shell.ShowThanks(result.Charged, result.Refunded, result.Owed, false);
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancel))]
+    private async Task CancelAsync()
+    {
+        CanCancel = false;
+        if (_cash is not null) await _cash.CancelAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand] private void Retry() => Start();
+    [RelayCommand] private void OtherPayment() => _shell.ShowPaymentChoice();
+    [RelayCommand] private void BackToCart() => _shell.ShowCatalog();
+
+    private void ShowProblem(string text)
+    {
+        CanCancel = false;
+        ProblemText = text;
+        Phase = SalePhase.Problem;
+    }
+
+    private void MarkUndelivered()
+    {
+        foreach (var u in Units.Where(u => u.State != UnitState.Delivered)) u.State = UnitState.Failed;
+    }
+
+    // ---- ISaleProgress (background threads) -------------------------------------------------------
+
+    void ISaleProgress.Stage(SaleStage stage) => _shell.Ui.Post(() =>
+    {
+        switch (stage)
+        {
+            case SaleStage.Dispensing:
+                Phase = SalePhase.Dispensing;
+                CanCancel = false;
+                Instruction = L["Sale.Dispensing"];
+                break;
+            case SaleStage.Completing:
+                Phase = SalePhase.Finishing;
+                Instruction = L["Sale.Finishing"];
+                break;
+        }
+    });
+
+    void ISaleProgress.UnitStarted(Guid attemptId, int productId) => _shell.Ui.Post(() =>
+    {
+        var unit = Units.FirstOrDefault(u => u.ProductId == productId && u.AttemptId is null && u.State == UnitState.Waiting);
+        if (unit is null) return;
+        unit.AttemptId = attemptId;
+        unit.State = UnitState.Falling;
+    });
+
+    void ISaleProgress.UnitLeftChannel(Guid attemptId) => _shell.Ui.Post(() =>
+    {
+        if (Units.FirstOrDefault(u => u.AttemptId == attemptId) is { } unit)
+        {
+            unit.State = UnitState.Delivered;
+            Instruction = L["Sale.Collect"];
+        }
+    });
+
+    void ISaleProgress.UnitFinished(Guid attemptId, DispenseResult result) => _shell.Ui.Post(() =>
+    {
+        if (Units.FirstOrDefault(u => u.AttemptId == attemptId) is not { } unit || unit.State == UnitState.Delivered) return;
+        if (result.Outcome == DispenseOutcome.Delivered) unit.State = UnitState.Delivered;
+        else
+        {
+            // May be retried from another channel: free the unit for the next attempt of this product.
+            unit.AttemptId = null;
+            unit.State = UnitState.Waiting;
+        }
+    });
+}

@@ -1,0 +1,153 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Vending.Application.Configuration;
+using Vending.Application.Dispensing;
+using Vending.Hardware.Abstractions.Cash;
+using Vending.Hardware.Abstractions.Dispensing;
+using Vending.Hardware.Abstractions.Payment;
+using Vending.Hardware.Abstractions.Transport;
+using Vending.Hardware.CoinChanger.Cf7000;
+using Vending.Hardware.Jofemar.JConnect;
+using Vending.Hardware.Jofemar.Vision;
+using Vending.Hardware.Payment.Ingenico;
+using Vending.Hardware.Payment.Pax;
+using Vending.Hardware.Simulators;
+using Vending.Kiosk.Core.Localization;
+using Vending.Persistence;
+
+namespace Vending.Kiosk.Core.Composition;
+
+/// <summary>Simulated devices in use, for the developer panel. Empty in production.</summary>
+public sealed class SimulatorDevices
+{
+    public SimulatedDispenser? Dispenser { get; init; }
+    public SimulatedPaymentTerminal? Terminal { get; init; }
+    public SimulatedCoinChanger? CoinChanger { get; init; }
+    public bool Any => Dispenser is not null || Terminal is not null || CoinChanger is not null;
+}
+
+/// <summary>"Simulators" section: timings of the simulated devices (defaults feel like the real machine).</summary>
+public sealed class SimulatorOptions
+{
+    public const string Section = "Simulators";
+    public int FallMilliseconds { get; init; } = 1500;
+    /// <summary>0 = wait for "Collect" in the panel.</summary>
+    public int AutoCollectMilliseconds { get; init; } = 4000;
+    public int CardCustomerMilliseconds { get; init; } = 2000;
+}
+
+public static class KioskComposition
+{
+    public const string Simulator = "Simulator";
+
+    /// <summary>
+    /// Registers everything the kiosk needs. Each device is real or simulated depending on configuration
+    /// ("Simulator" as JSD port / terminal / coin changer); disabled payment means are not registered at all.
+    /// </summary>
+    public static IServiceCollection AddKiosk(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var options = configuration.GetSection(KioskOptions.Section).Get<KioskOptions>() ?? new KioskOptions();
+        var database = configuration.GetSection(DatabaseOptions.Section).Get<DatabaseOptions>() ?? new DatabaseOptions();
+        var sim = configuration.GetSection(SimulatorOptions.Section).Get<SimulatorOptions>() ?? new SimulatorOptions();
+
+        services.AddSingleton(options);
+        services.AddSingleton(database);
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(_ => new Localizer(options.Localization.Available, options.Localization.DefaultCulture));
+
+        services.AddDbContextFactory<VendingDbContext>(db =>
+        {
+            if (database.Provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase)) db.UseSqlite(database.ConnectionString);
+            else db.UseSqlServer(database.ConnectionString, sql => sql.EnableRetryOnFailure());
+        });
+        services.AddSingleton<CatalogStore>();
+        services.AddSingleton<InventoryStore>();
+        services.AddSingleton<EfSaleJournal>();
+
+        // --- dispensing --------------------------------------------------------------------------------
+        SimulatedDispenser? simDispenser = null;
+        if (options.Jsd.Port.Equals(Simulator, StringComparison.OrdinalIgnoreCase))
+        {
+            simDispenser = new SimulatedDispenser(new SimulatedDispenserOptions
+            {
+                FallDuration = TimeSpan.FromMilliseconds(sim.FallMilliseconds),
+                AutoCollectAfter = sim.AutoCollectMilliseconds > 0 ? TimeSpan.FromMilliseconds(sim.AutoCollectMilliseconds) : null,
+            });
+            services.AddSingleton<IDispenser>(simDispenser);
+        }
+        else
+        {
+            services.AddSingleton<IByteTransport>(_ => new SerialPortTransport(options.Jsd.Port, 9600));
+            services.AddSingleton(sp => new JConnectLink(sp.GetRequiredService<IByteTransport>(), null, sp.GetService<ILogger<JConnectLink>>()));
+            services.AddSingleton(sp => new VisionClient(sp.GetRequiredService<JConnectLink>()));
+            services.AddSingleton(_ => new DispenseTokens());
+            services.AddSingleton<IDispenser>(sp => new JofemarDispenser(
+                sp.GetRequiredService<VisionClient>(), sp.GetRequiredService<DispenseTokens>(),
+                new JofemarDispenserOptions
+                {
+                    DefaultSpeed = options.Dispensing.DefaultSpeed,
+                    DefaultPostDispenseTenths = options.Dispensing.DefaultPostDispenseTenths,
+                    Elevator = new ElevatorSettings(options.Dispensing.ElevatorUpper, options.Dispensing.ElevatorAdjustMilliseconds),
+                    MaxDispenseDuration = TimeSpan.FromMinutes(options.Dispensing.CollectionWaitMinutes + 5),
+                },
+                sp.GetService<ILogger<JofemarDispenser>>()));
+        }
+        services.AddSingleton(sp => new DispenseOrchestrator(sp.GetRequiredService<IDispenser>(),
+            new DispenseOrchestratorOptions { MaxConcurrentDispenses = options.Dispensing.MaxConcurrentDispenses },
+            sp.GetService<ILogger<DispenseOrchestrator>>()));
+
+        // --- card ----------------------------------------------------------------------------------------
+        SimulatedPaymentTerminal? simTerminal = null;
+        if (options.Payment.Card)
+        {
+            switch (options.Payment.Terminal)
+            {
+                case var t when t.Equals(Simulator, StringComparison.OrdinalIgnoreCase):
+                    simTerminal = new SimulatedPaymentTerminal { CustomerDelay = TimeSpan.FromMilliseconds(sim.CardCustomerMilliseconds) };
+                    services.AddSingleton<IPaymentTerminal>(simTerminal);
+                    break;
+                case var t when t.Equals("PaxMpa", StringComparison.OrdinalIgnoreCase):
+                    services.AddSingleton<IPaymentTerminal>(sp => new MpaBridgeTerminal(new MpaBridgeOptions
+                    {
+                        Host = options.Payment.PaxHost,
+                        Port = options.Payment.PaxPort,
+                        CollectInstanceName = options.Payment.PaxCollectInstanceName,
+                        Token = Environment.GetEnvironmentVariable("VENDING_PAX_TOKEN")
+                            ?? throw new InvalidOperationException("Set VENDING_PAX_TOKEN (MPA bridge secret)."),
+                    }, sp.GetService<ILogger<MpaBridgeTerminal>>()));
+                    break;
+                default:
+                    services.AddSingleton<IPaymentTerminal>(sp => new IngenicoTerminal(
+                        IngenicoDriverFactory.TryCreate() ?? throw new InvalidOperationException(
+                            "Ingenico selected but this build has no Bleutec.CB.dll (put it in lib/ and rebuild)."),
+                        new IngenicoOptions { PortName = options.Payment.IngenicoPort },
+                        sp.GetService<ILogger<IngenicoTerminal>>()));
+                    break;
+            }
+        }
+
+        // --- cash ----------------------------------------------------------------------------------------
+        SimulatedCoinChanger? simChanger = null;
+        if (options.Payment.Cash)
+        {
+            if (options.Payment.CoinChanger.Equals(Simulator, StringComparison.OrdinalIgnoreCase))
+            {
+                simChanger = new SimulatedCoinChanger();
+                services.AddSingleton<ICoinChanger>(simChanger);
+            }
+            else
+            {
+                services.AddSingleton<ICoinChanger>(_ => Cf7000Factory.TryCreate(options.Payment.CashChangeStep)
+                    ?? throw new InvalidOperationException("CF7000 selected but this build has no \"CF7000 API.dll\" (put it in lib/ and rebuild)."));
+            }
+        }
+
+        services.AddSingleton(new SimulatorDevices { Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger });
+        services.AddSingleton<KioskStartup>();
+        return services;
+    }
+}
