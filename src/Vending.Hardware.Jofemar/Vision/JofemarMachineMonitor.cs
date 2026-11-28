@@ -32,8 +32,9 @@ public sealed class JofemarMachineMonitor : IMachineMonitor
         }
     }
 
+    /// <summary>Op. 106 "machine,+04.0,1"; the JSD answers with op. 208, which updates <see cref="Machines"/>.</summary>
     public Task SetTemperatureAsync(int machine, decimal setpoint, bool coolUnitOn, CancellationToken cancellationToken = default) =>
-        _client.SetTemperatureAsync(machine, setpoint, coolUnitOn);
+        _client.SetTemperatureAsync(machine, TemperatureLimits.Clamp(setpoint), coolUnitOn);
 
     private void OnEvent(object? sender, VisionEvent e)
     {

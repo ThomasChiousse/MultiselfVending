@@ -22,7 +22,8 @@ public class ManagerTests
         var manager = Assert.IsType<ManagerViewModel>(k.Shell.Current);
         Assert.Equal(0, manager.SelectedMachine);
         Assert.True(manager.IsDoorOpen);
-        Assert.Equal(18, manager.Trays[0].Tray);                  // top tray first
+        Assert.Equal(15, manager.Trays[0].Tray);                  // highest tray holding channels first
+        Assert.Equal([16, 17, 18], manager.EmptyTrays.Select(t => t.Tray));   // empty trays are not drawn
         var tray12 = manager.Trays.Single(t => t.Tray == 12);
         Assert.Equal(2, tray12.Cells.Count);
         Assert.Equal("Chips nature", tray12.Cells[0].Name);
@@ -71,7 +72,7 @@ public class ManagerTests
         k.Sim.Machines!.SetDoor(0, open: true);
         var manager = (ManagerViewModel)k.Shell.Current;
 
-        manager.Trays.Single(t => t.Tray == 16).AddChannelCommand.Execute(null);
+        manager.EmptyTrays.Single(t => t.Tray == 16).AddChannelCommand.Execute(null);
         var editor = Assert.IsType<ChannelEditorViewModel>(k.Shell.Overlay);
         Assert.Equal(A(16, 0), editor.Address);
         editor.SelectLetterCommand.Execute("E");
@@ -127,5 +128,59 @@ public class ManagerTests
         Assert.Equal("Vide", manager.Trays.Single(t => t.Tray == 11).Cells[0].Name);
         manager.ExitCommand.Execute(null);
         Assert.True(k.Shell.IsHome);
+    }
+
+    [Fact]
+    public async Task Temperature_cannot_go_below_plus_2_and_cooling_can_be_turned_off_door_closed()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Sim.Machines!.SetDoor(0, open: true);
+        var manager = (ManagerViewModel)k.Shell.Current;
+        for (var i = 0; i < 10; i++) manager.SetpointDownCommand.Execute(null);
+        Assert.Equal(2m, manager.Setpoint);
+
+        await manager.ToggleCoolingCommand.ExecuteAsync(null);
+        Assert.Equal("Fermez la porte pour régler la température", manager.StatusText);
+        Assert.True(k.Sim.Machines.Machines[0].CoolUnitOn);
+
+        k.Sim.Machines.SetDoor(0, open: false);
+        await manager.ToggleCoolingCommand.ExecuteAsync(null);
+        Assert.False(k.Sim.Machines.Machines[0].CoolUnitOn);
+        Assert.Equal("Remettre le froid", manager.CoolingText);
+
+        await manager.ApplyTemperatureCommand.ExecuteAsync(null);    // setpoint sent, cooling stays off
+        Assert.Equal(2m, k.Sim.Machines.Machines[0].Setpoint);
+        Assert.False(k.Sim.Machines.Machines[0].CoolUnitOn);
+    }
+
+    [Fact]
+    public async Task Adding_units_that_expire_sooner_behind_asks_for_confirmation()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.OpenManager(0);
+        ((ManagerViewModel)k.Shell.Current).OpenChannel(A(13, 0));      // sandwiches expiring today + 2
+        var editor = (ChannelEditorViewModel)k.Shell.Overlay!;
+        editor.SelectLetterCommand.Execute("S");
+        editor.ChooseProductCommand.Execute(editor.Products.Single(p => p.Name == "Sandwich jambon-beurre"));
+        editor.AddExpiryEarlierCommand.Execute(null);
+        editor.AddExpiryEarlierCommand.Execute(null);                     // today + 1: sooner than the ones in place
+
+        await editor.AddCommand.ExecuteAsync(null);
+        Assert.NotNull(editor.AddWarning);
+        Assert.Single(editor.Batches);                                    // nothing added yet
+
+        editor.CancelAddCommand.Execute(null);
+        Assert.Null(editor.AddWarning);
+
+        await editor.AddCommand.ExecuteAsync(null);
+        await editor.ConfirmAddCommand.ExecuteAsync(null);
+        Assert.Equal(2, editor.Batches.Count);
+
+        editor.AddExpiryLaterCommand.Execute(null);
+        editor.AddExpiryLaterCommand.Execute(null);
+        editor.AddExpiryLaterCommand.Execute(null);                       // later than everything: no question
+        await editor.AddCommand.ExecuteAsync(null);
+        Assert.Null(editor.AddWarning);
+        Assert.Equal(3, editor.Batches.Count);
     }
 }

@@ -69,3 +69,26 @@ public class SimulatorTests
         Assert.Equal(1.30m, c.EstimateShortfall(1.30m));
     }
 }
+
+public class SimulatedMachinesTests
+{
+    [Fact]
+    public async Task Setpoint_is_clamped_to_plus_2_and_kept_across_restarts()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"sim-machines-{Guid.NewGuid():N}.json");
+        try
+        {
+            var first = new SimulatedMachines([0], file);
+            await first.SetTemperatureAsync(0, -3m, coolUnitOn: false);
+            Assert.Equal(2m, first.Machines[0].Setpoint);
+
+            var restarted = new SimulatedMachines([0], file);
+            Assert.Equal(2m, restarted.Machines[0].Setpoint);
+            Assert.False(restarted.Machines[0].CoolUnitOn);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+}

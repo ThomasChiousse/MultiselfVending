@@ -50,16 +50,34 @@
           <Button Style="{StaticResource SquareButton}" Content="+" Command="{Binding SetpointUpCommand}" />
           <Button Style="{StaticResource OutlineButton}" Content="{Binding L[Manager.Apply]}" Command="{Binding ApplyTemperatureCommand}"
                   MinHeight="56" FontSize="22" Padding="20,4" Margin="20,4,0,4" />
+          <Button Style="{StaticResource WhiteButton}" Content="{Binding CoolingText}" Command="{Binding ToggleCoolingCommand}"
+                  MinHeight="56" FontSize="20" Padding="16,4" Margin="12,4,0,4" />
         </StackPanel>
         <TextBlock Text="{Binding StatusText}" FontSize="18" Foreground="{StaticResource Muted}" Margin="0,4,0,0"
                    Visibility="{Binding StatusText, Converter={StaticResource NullToCollapsed}}" />
       </StackPanel>
     </Border>
 
-    <!-- Trays -->
-    <ItemsControl Grid.Row="2" ItemsSource="{Binding Trays}" Margin="30,0,30,0">
+    <!-- Trays that hold channels (top to bottom); empty trays can get a first channel from the bar below. -->
+    <DockPanel Grid.Row="2" Margin="30,0,30,0">
+      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0"
+                  Visibility="{Binding HasEmptyTrays, Converter={StaticResource BoolToVisible}}">
+        <TextBlock Text="{Binding L[Manager.AddOnTray]}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <ItemsControl ItemsSource="{Binding EmptyTrays}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Style="{StaticResource OutlineButton}" Content="{Binding Label}" Command="{Binding AddChannelCommand}"
+                      Width="60" MinHeight="50" Padding="0" FontSize="20" Margin="4,0" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    <ItemsControl ItemsSource="{Binding Trays}">
       <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
+        <ItemsPanelTemplate><UniformGrid Columns="1" VerticalAlignment="Top" /></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate>
@@ -120,6 +138,7 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    </DockPanel>
 
     <!-- Legend and auto-exit -->
     <DockPanel Grid.Row="3" Margin="30,10,30,20">

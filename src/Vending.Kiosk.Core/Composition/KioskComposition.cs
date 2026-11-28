@@ -38,6 +38,9 @@ public sealed class SimulatorOptions
     /// <summary>0 = wait for "Collect" in the panel.</summary>
     public int AutoCollectMilliseconds { get; init; } = 4000;
     public int CardCustomerMilliseconds { get; init; } = 2000;
+
+    /// <summary>Where simulated machines keep their setpoints between runs (relative to the kiosk folder). Empty = not kept.</summary>
+    public string MachineStateFile { get; init; } = "simulated-machines.json";
 }
 
 public static class KioskComposition
@@ -75,7 +78,8 @@ public static class KioskComposition
         var machineNumbers = options.Jsd.MachinesOrDefault.Select(m => m.Number).ToList();
         if (options.Jsd.Port.Equals(Simulator, StringComparison.OrdinalIgnoreCase))
         {
-            simMachines = new SimulatedMachines(machineNumbers);
+            simMachines = new SimulatedMachines(machineNumbers,
+                string.IsNullOrWhiteSpace(sim.MachineStateFile) ? null : Path.Combine(AppContext.BaseDirectory, sim.MachineStateFile));
             services.AddSingleton<Hardware.Abstractions.Machines.IMachineMonitor>(simMachines);
             simDispenser = new SimulatedDispenser(new SimulatedDispenserOptions
             {

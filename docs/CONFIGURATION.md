@@ -23,7 +23,7 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[DistributionV8] PositionBac`, `DelaiPositionBacMilli` | `Dispensing.ElevatorUpper`, `ElevatorAdjustMilliseconds` | |
 | `[DistributionV8] ClignotementActive` | `Dispensing.BlinkLightAfterSale` | |
 | `[DistributionV8] HeavyKeyWord` | *product flag* `IsHeavyOrFragile` | no more keyword in a characteristic value |
-| `[Temperature] 0=5` | `Jsd.Machines[n].TemperatureSetpoint` | |
+| `[Temperature] 0=5` | *(none)* | the JSD keeps each machine's setpoint; the manager screen reads and changes it there |
 | `[SPECIAL] lumiere` | `Jsd.Machines[n].LightOn` | |
 | `[MONETIQUE] CB`, `CP`, `ESPECE` | `Payment.Card`, `Payment.Account`, `Payment.Cash` | CP = pay from account balance |
 | `[ICUSettings] HasICU`, `AgeMiniICU`, `NbEssais` | `AgeCheck.IcuLite`, `IcuEstimatedAgeThreshold`, `IcuMaxAttempts` | the legal age itself is per product (`MinimumAge`) |

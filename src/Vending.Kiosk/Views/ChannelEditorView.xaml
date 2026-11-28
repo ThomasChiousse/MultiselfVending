@@ -90,6 +90,18 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </ScrollViewer>
+          <!-- Fresher-dated units about to go behind: confirm or cancel -->
+          <Border Background="#FFFFF3E0" BorderBrush="{StaticResource Promo}" BorderThickness="2" CornerRadius="10" Padding="14" Margin="0,12,0,0"
+                  Visibility="{Binding AddWarning, Converter={StaticResource NullToCollapsed}}">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource OutlineButton}" Content="{Binding L[Common.Cancel]}" Command="{Binding CancelAddCommand}" FontSize="18" MinHeight="56" Padding="14,4" />
+                <Button Style="{StaticResource PrimaryButton}" Content="{Binding L[Editor.AddAnyway]}" Command="{Binding ConfirmAddCommand}" FontSize="18" MinHeight="56" Padding="14,4"
+                        Background="{StaticResource Promo}" BorderBrush="{StaticResource Promo}" />
+              </StackPanel>
+              <TextBlock Text="{Binding AddWarning}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource C4}" VerticalAlignment="Center" Margin="0,0,12,0" />
+            </DockPanel>
+          </Border>
           <DockPanel Margin="0,12,0,0">
             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding L[Editor.Add]}" Command="{Binding AddCommand}" Margin="0" />
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

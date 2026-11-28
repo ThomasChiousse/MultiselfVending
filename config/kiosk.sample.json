@@ -3,7 +3,7 @@
     "Shop": { "PaymentModuleId": "SHOP-0001-PM1", "Name": "Boutique test", "ApiBaseUrl": "https://api.example.invalid" },
     "Features": { "Menus": true, "Recommendations": true, "HappyHours": true, "CustomerAccounts": true,
                   "Microwave": false, "Laundry": false, "HomeVideos": true, "RemoteCommands": true },
-    "Jsd": { "Port": "COM1", "Machines": [ { "Number": 0, "TemperatureSetpoint": 5, "CoolUnitOn": true, "LightOn": true } ] },
+    "Jsd": { "Port": "COM1", "Machines": [ { "Number": 0, "Label": "Machine 1", "LightOn": true } ] },
     "Dispensing": { "DefaultSpeed": 20, "DefaultPostDispenseTenths": 1, "MaxConcurrentDispenses": 10,
                     "CollectionWaitMinutes": 1, "ElevatorUpper": false, "ElevatorAdjustMilliseconds": 0, "BlinkLightAfterSale": false },
     "Payment": { "Card": true, "Account": true, "Cash": false, "Terminal": "Ingenico", "IngenicoPort": "COM2",

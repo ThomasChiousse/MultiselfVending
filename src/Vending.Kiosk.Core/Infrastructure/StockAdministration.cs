@@ -13,36 +13,42 @@ public sealed class StockAdministration(InventoryStore store, IDispenser dispens
     public async Task LoadAtBackAsync(ChannelAddress channel, int productId, int quantity, DateOnly? expiresOn)
     {
         await store.LoadAtBackAsync(channel, new StockBatch(productId, quantity, expiresOn)).ConfigureAwait(false);
+        context.Log?.StockLoaded(channel, productId, quantity, expiresOn);
         await ReloadAsync().ConfigureAwait(false);
     }
 
     public async Task SetQuantityAsync(ChannelAddress channel, int batchIndex, int quantity)
     {
         await store.SetBatchQuantityAsync(channel, batchIndex, quantity).ConfigureAwait(false);
+        context.Log?.StockQuantity(channel, batchIndex, quantity);
         await ReloadAsync().ConfigureAwait(false);
     }
 
     public async Task SetExpiryAsync(ChannelAddress channel, int batchIndex, DateOnly? expiresOn)
     {
         await store.SetBatchExpiryAsync(channel, batchIndex, expiresOn).ConfigureAwait(false);
+        context.Log?.StockExpiry(channel, batchIndex, expiresOn);
         await ReloadAsync().ConfigureAwait(false);
     }
 
     public async Task RemoveBatchAsync(ChannelAddress channel, int batchIndex)
     {
         await store.RemoveBatchAsync(channel, batchIndex).ConfigureAwait(false);
+        context.Log?.StockRemoved(channel, batchIndex);
         await ReloadAsync().ConfigureAwait(false);
     }
 
     public async Task ClearAsync(ChannelAddress channel)
     {
         await store.ClearAsync(channel).ConfigureAwait(false);
+        context.Log?.StockCleared(channel);
         await ReloadAsync().ConfigureAwait(false);
     }
 
     public async Task SetBlockedAsync(ChannelAddress channel, bool blocked)
     {
         await store.SetBlockedAsync(channel, blocked).ConfigureAwait(false);
+        context.Log?.ChannelBlocked(channel, blocked);
         await ReloadAsync().ConfigureAwait(false);
     }
 
@@ -60,6 +66,7 @@ public sealed class StockAdministration(InventoryStore store, IDispenser dispens
             observer, cancellationToken).ConfigureAwait(false);
         if (observer.Left || result.Outcome == DispenseOutcome.Delivered)
             await store.RecordEjectionAsync(channel, CancellationToken.None).ConfigureAwait(false);
+        context.Log?.TestDispense(channel, result.Outcome, result.Detail);
         await ReloadAsync().ConfigureAwait(false);
         return result;
     }

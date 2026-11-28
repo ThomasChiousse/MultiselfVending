@@ -10,7 +10,20 @@ public sealed record MachineState(
     decimal? Setpoint,
     bool? CoolUnitOn);
 
-/// <summary>Doors, connection and temperature of the machines; used by the manager screen.</summary>
+/// <summary>Setpoints the Vision ES-Plus V8 accepts.</summary>
+public static class TemperatureLimits
+{
+    /// <summary>Lowest temperature an ES-Plus V8 supports.</summary>
+    public const decimal Min = 2m;
+    public const decimal Max = 20m;
+
+    public static decimal Clamp(decimal setpoint) => Math.Clamp(setpoint, Min, Max);
+}
+
+/// <summary>
+/// Doors, connection and temperature of the machines; used by the manager screen.
+/// The JSD is the reference for setpoints: the kiosk reads them at start-up and only changes them on request.
+/// </summary>
 public interface IMachineMonitor
 {
     IReadOnlyList<MachineState> Machines { get; }

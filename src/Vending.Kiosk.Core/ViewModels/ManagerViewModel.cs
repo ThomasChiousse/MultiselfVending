@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vending.Domain.Stock;
 using Vending.Hardware.Abstractions.Machines;
+using Vending.Kiosk.Core.Infrastructure;
 
 namespace Vending.Kiosk.Core.ViewModels;
 
@@ -29,6 +30,14 @@ public sealed class ChannelCellViewModel(ChannelAddress address, string name, st
     /// <summary>"+ 6 Chips" when other products sit behind the front one.</summary>
     public string? Detail { get; } = detail;
     public IRelayCommand OpenCommand { get; } = new RelayCommand(() => open(address));
+}
+
+/// <summary>An empty tray the manager can start a channel on.</summary>
+public sealed class TrayChoiceViewModel(int tray, string label, Action<int> addChannel)
+{
+    public int Tray { get; } = tray;
+    public string Label { get; } = label;
+    public IRelayCommand AddChannelCommand { get; } = new RelayCommand(() => addChannel(tray));
 }
 
 /// <summary>One tray (shelf): 18 is the top, 11 the bottom.</summary>
@@ -63,7 +72,11 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
     }
 
     public IReadOnlyList<int> Machines { get; }
+    /// <summary>Trays that hold at least one channel, top to bottom.</summary>
     public ObservableCollection<TrayRowViewModel> Trays { get; } = [];
+
+    /// <summary>Trays without any channel yet (not drawn); the manager can create a channel on them.</summary>
+    public ObservableCollection<TrayChoiceViewModel> EmptyTrays { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MachineLabel))]
@@ -71,6 +84,7 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
 
     public string MachineLabel => _shell.Context.MachineLabel(SelectedMachine);
     public bool HasSeveralMachines => Machines.Count > 1;
+    public bool HasEmptyTrays => EmptyTrays.Count > 0;
 
     [ObservableProperty] private string? _statusText;
     [ObservableProperty] private string _temperatureText = "–";
@@ -80,7 +94,12 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
     [NotifyPropertyChangedFor(nameof(SetpointText))]
     private decimal _setpoint = 4m;
 
-    [ObservableProperty] private bool _coolUnitOn = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoolingText))]
+    private bool _coolUnitOn = true;
+
+    /// <summary>Label of the cooling button: what pressing it will do.</summary>
+    public string CoolingText => CoolUnitOn ? L["Manager.CoolingOff"] : L["Manager.CoolingOn"];
 
     public string SetpointText => Setpoint.ToString("+0.0;-0.0", L.Culture) + " °C";
     public string AutoExitText => L.Format("Manager.AutoExit", _shell.Context.Options.HomeScreen.ManagerInactivitySeconds / 60);
@@ -90,6 +109,7 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
 
     public void SelectMachine(int machine)
     {
+        _editingSetpoint = false;
         SelectedMachine = machine;
         Refresh();
     }
@@ -103,11 +123,32 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
     [RelayCommand]
     private void Exit() => _shell.GoHome();
 
-    [RelayCommand] private void SetpointUp() => Setpoint = Math.Min(Setpoint + 0.5m, 25m);
-    [RelayCommand] private void SetpointDown() => Setpoint = Math.Max(Setpoint - 0.5m, -5m);
+    /// <summary>The manager is choosing a setpoint: machine reports must not overwrite it until it is sent.</summary>
+    private bool _editingSetpoint;
 
     [RelayCommand]
-    private async Task ApplyTemperatureAsync()
+    private void SetpointUp()
+    {
+        _editingSetpoint = true;
+        Setpoint = TemperatureLimits.Clamp(Setpoint + 0.5m);
+    }
+
+    [RelayCommand]
+    private void SetpointDown()
+    {
+        _editingSetpoint = true;
+        Setpoint = TemperatureLimits.Clamp(Setpoint - 0.5m);
+    }
+
+    /// <summary>Turns the refrigeration unit off (or back on), keeping the setpoint.</summary>
+    [RelayCommand]
+    private Task ToggleCoolingAsync() => SendTemperatureAsync(!CoolUnitOn);
+
+    [RelayCommand]
+    private Task ApplyTemperatureAsync() => SendTemperatureAsync(CoolUnitOn);
+
+    /// <summary>Sends setpoint and cooling to the JSD (op. 106); its answer (op. 208) updates the screen.</summary>
+    private async Task SendTemperatureAsync(bool coolUnitOn)
     {
         if (_monitor is null) return;
         if (IsDoorOpen)
@@ -115,8 +156,11 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
             StatusText = L["Manager.CloseDoorForTemperature"];
             return;
         }
-        await _monitor.SetTemperatureAsync(SelectedMachine, Setpoint, CoolUnitOn).ConfigureAwait(true);
-        StatusText = L.Format("Manager.SetpointSent", SetpointText);
+        await _monitor.SetTemperatureAsync(SelectedMachine, Setpoint, coolUnitOn).ConfigureAwait(true);
+        _editingSetpoint = false;
+        CoolUnitOn = coolUnitOn;
+        StatusText = coolUnitOn ? L.Format("Manager.SetpointSent", SetpointText) : L["Manager.CoolingStopped"];
+        _shell.Context.Log?.TemperatureSet(SelectedMachine, Setpoint, coolUnitOn ? "on" : "off");
     }
 
     public void OpenChannel(ChannelAddress address) => _shell.Overlay = new ChannelEditorViewModel(_shell, this, address);
@@ -134,6 +178,7 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
         var ctx = _shell.Context;
         var today = ctx.Today;
         Trays.Clear();
+        EmptyTrays.Clear();
         for (var tray = 18; tray >= 11; tray--)
         {
             var cells = ctx.Inventory.Channels
@@ -141,8 +186,10 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
                 .OrderBy(c => c.Address.Channel)
                 .Select(c => Cell(c, today))
                 .ToList();
-            Trays.Add(new TrayRowViewModel(tray, L.Format("Manager.Tray", tray - 10), cells, AddChannel));
+            if (cells.Count > 0) Trays.Add(new TrayRowViewModel(tray, L.Format("Manager.Tray", tray - 10), cells, AddChannel));
+            else EmptyTrays.Insert(0, new TrayChoiceViewModel(tray, (tray - 10).ToString(CultureInfo.InvariantCulture), AddChannel));
         }
+        OnPropertyChanged(nameof(HasEmptyTrays));
         UpdateMachineState(_monitor?.Machines.FirstOrDefault(m => m.Machine == SelectedMachine));
     }
 
@@ -174,7 +221,7 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
         if (state is null) return;
         IsDoorOpen = state.IsDoorOpen;
         TemperatureText = state.Temperature is { } t ? t.ToString("0.0", L.Culture) + " °C" : "–";
-        if (state.Setpoint is { } s) Setpoint = s;
+        if (state.Setpoint is { } s && !_editingSetpoint) Setpoint = s;
         if (state.CoolUnitOn is { } on) CoolUnitOn = on;
     }
 

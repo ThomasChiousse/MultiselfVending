@@ -87,8 +87,6 @@ public sealed class MachineOptions
 
     /// <summary>Name shown to customers ("where are my products") and managers. Default "Machine {Number + 1}".</summary>
     public string? Label { get; init; }
-    public decimal TemperatureSetpoint { get; init; } = 5m;
-    public bool CoolUnitOn { get; init; } = true;
     public bool LightOn { get; init; } = true;
 }
 

@@ -107,4 +107,10 @@ COMMANDER</value></data>
   <data name="Editor.NotDispensed" xml:space="preserve"><value>Non distribué : {0}</value></data>
   <data name="Editor.ChooseProduct" xml:space="preserve"><value>Choisissez un produit</value></data>
   <data name="Editor.DoorHint" xml:space="preserve"><value>La machine ne distribue pas porte ouverte.</value></data>
+  <data name="Manager.CoolingOff" xml:space="preserve"><value>Couper le froid</value></data>
+  <data name="Manager.CoolingOn" xml:space="preserve"><value>Remettre le froid</value></data>
+  <data name="Manager.CoolingStopped" xml:space="preserve"><value>Froid coupé</value></data>
+  <data name="Editor.FresherBehind" xml:space="preserve"><value>Ces {0} périment le {1}, avant ceux déjà dans la voie ({2}) : ils devraient plutôt passer devant. Les ajouter derrière quand même ?</value></data>
+  <data name="Editor.AddAnyway" xml:space="preserve"><value>Ajouter quand même</value></data>
+  <data name="Manager.AddOnTray" xml:space="preserve"><value>Nouvelle voie sur le plateau :</value></data>
 </root>

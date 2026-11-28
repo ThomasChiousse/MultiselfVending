@@ -35,6 +35,7 @@ internal sealed class Kiosk : IAsyncDisposable
             ["Simulators:FallMilliseconds"] = "5",
             ["Simulators:AutoCollectMilliseconds"] = "10",
             ["Simulators:CardCustomerMilliseconds"] = "5",
+            ["Simulators:MachineStateFile"] = "",
         };
         foreach (var (key, value) in overrides ?? []) settings[key] = value;
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

@@ -40,6 +40,9 @@ public sealed class KioskContext
 
     public string MachineLabel(int machine) => Options.Jsd.LabelOf(machine);
 
+    /// <summary>Journal of notable kiosk events (orders, manager actions, doors...). Null in some tests.</summary>
+    public Microsoft.Extensions.Logging.ILogger? Log { get; init; }
+
     /// <summary>Stock changes from the manager screen (set at start-up).</summary>
     public StockAdministration? Admin { get; set; }
 

@@ -65,7 +65,11 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         var machines = services.GetService<Hardware.Abstractions.Machines.IMachineMonitor>();
         if (machines is not null) await machines.RefreshAsync(cancellationToken).ConfigureAwait(false);
 
-        var context = new KioskContext(options, catalog, inventory, clock, journal, card, cash) { Machines = machines };
+        var context = new KioskContext(options, catalog, inventory, clock, journal, card, cash)
+        {
+            Machines = machines,
+            Log = services.GetService<ILoggerFactory>()?.CreateLogger("Kiosk"),
+        };
         context.Admin = new StockAdministration(services.GetRequiredService<InventoryStore>(),
             services.GetRequiredService<Hardware.Abstractions.Dispensing.IDispenser>(), context);
         return context;
@@ -82,7 +86,6 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             await vision.SetWaitTimingsAsync(options.Dispensing.CollectionWaitMinutes, 0, 10).ConfigureAwait(false);
             foreach (var m in options.Jsd.MachinesOrDefault)
             {
-                await vision.SetTemperatureAsync(m.Number, m.TemperatureSetpoint, m.CoolUnitOn).ConfigureAwait(false);
                 await vision.SetLightAsync(m.Number, m.LightOn).ConfigureAwait(false);
             }
         }

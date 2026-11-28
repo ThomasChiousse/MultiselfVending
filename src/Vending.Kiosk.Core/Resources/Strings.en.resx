@@ -107,4 +107,10 @@ ORDER</value></data>
   <data name="Editor.NotDispensed" xml:space="preserve"><value>Not dispensed: {0}</value></data>
   <data name="Editor.ChooseProduct" xml:space="preserve"><value>Choose a product</value></data>
   <data name="Editor.DoorHint" xml:space="preserve"><value>The machine does not dispense with its door open.</value></data>
+  <data name="Manager.CoolingOff" xml:space="preserve"><value>Turn cooling off</value></data>
+  <data name="Manager.CoolingOn" xml:space="preserve"><value>Turn cooling on</value></data>
+  <data name="Manager.CoolingStopped" xml:space="preserve"><value>Cooling turned off</value></data>
+  <data name="Editor.FresherBehind" xml:space="preserve"><value>These {0} expire on {1}, before those already in the channel ({2}): they should rather go in front. Add them behind anyway?</value></data>
+  <data name="Editor.AddAnyway" xml:space="preserve"><value>Add anyway</value></data>
+  <data name="Manager.AddOnTray" xml:space="preserve"><value>New channel on tray:</value></data>
 </root>

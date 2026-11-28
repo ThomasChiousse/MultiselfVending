@@ -117,8 +117,40 @@ public sealed partial class ChannelEditorViewModel : ScreenViewModel
 
     private bool CanAdd() => SelectedProduct is not null && !IsBusy;
 
+    /// <summary>Shown when the units being added expire before the same product already in the channel.</summary>
+    [ObservableProperty] private string? _addWarning;
+
+    /// <summary>
+    /// Adds behind. Units that expire sooner than the same product already in the channel would be sold last:
+    /// the manager is asked to confirm first.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanAdd))]
-    private Task AddAsync() => Run(() => Admin.LoadAtBackAsync(Address, SelectedProduct!.Product.Id, AddQuantity, AddExpiry));
+    private Task AddAsync()
+    {
+        var conflict = AddExpiry is { } added
+            ? _shell.Context.Inventory.Channels.FirstOrDefault(c => c.Address == Address)?.Batches
+                .Where(b => b.ProductId == SelectedProduct!.Product.Id && b.ExpiresOn is { } e && e > added)
+                .Select(b => b.ExpiresOn).Max()
+            : null;
+        if (conflict is { } later)
+        {
+            AddWarning = L.Format("Editor.FresherBehind", SelectedProduct!.Name,
+                AddExpiry!.Value.ToString("dd/MM/yyyy", L.Culture), later.ToString("dd/MM/yyyy", L.Culture));
+            return Task.CompletedTask;
+        }
+        return ConfirmAddAsync();
+    }
+
+    [RelayCommand]
+    private Task ConfirmAddAsync()
+    {
+        AddWarning = null;
+        var product = SelectedProduct!;
+        return Run(() => Admin.LoadAtBackAsync(Address, product.Product.Id, AddQuantity, AddExpiry));
+    }
+
+    [RelayCommand]
+    private void CancelAdd() => AddWarning = null;
 
     [RelayCommand] private Task IncreaseAsync(BatchRowViewModel row) => Run(() => Admin.SetQuantityAsync(Address, row.Index, row.Quantity + 1));
     [RelayCommand] private Task DecreaseAsync(BatchRowViewModel row) => Run(() => Admin.SetQuantityAsync(Address, row.Index, row.Quantity - 1));

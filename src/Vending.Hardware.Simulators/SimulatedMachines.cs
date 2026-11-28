@@ -1,16 +1,31 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Vending.Hardware.Abstractions.Machines;
 
 namespace Vending.Hardware.Simulators;
 
-/// <summary>Machines stand-in: the simulator panel opens and closes doors.</summary>
+/// <summary>
+/// Machines stand-in: the simulator panel opens and closes doors. Setpoints and cooling are saved to a small
+/// file (like the JSD keeps them), so restarting the kiosk shows the last values set.
+/// </summary>
 public sealed class SimulatedMachines : IMachineMonitor
 {
-    private readonly ConcurrentDictionary<int, MachineState> _states = new();
+    private sealed record Saved(int Machine, decimal Setpoint, bool CoolUnitOn);
 
-    public SimulatedMachines(IEnumerable<int> machines)
+    private readonly ConcurrentDictionary<int, MachineState> _states = new();
+    private readonly string? _stateFile;
+    private readonly object _fileLock = new();
+
+    public SimulatedMachines(IEnumerable<int> machines, string? stateFile = null)
     {
-        foreach (var m in machines) _states[m] = new MachineState(m, true, false, true, 4.5m, 4m, true);
+        _stateFile = string.IsNullOrWhiteSpace(stateFile) ? null : stateFile;
+        var saved = Load();
+        foreach (var m in machines)
+        {
+            var s = saved.FirstOrDefault(x => x.Machine == m);
+            _states[m] = new MachineState(m, true, false, true, s?.CoolUnitOn == false ? 12m : (s?.Setpoint ?? 4m) + 0.5m,
+                s?.Setpoint ?? 4m, s?.CoolUnitOn ?? true);
+        }
     }
 
     public IReadOnlyList<MachineState> Machines => _states.Values.OrderBy(s => s.Machine).ToList();
@@ -25,7 +40,9 @@ public sealed class SimulatedMachines : IMachineMonitor
 
     public Task SetTemperatureAsync(int machine, decimal setpoint, bool coolUnitOn, CancellationToken cancellationToken = default)
     {
-        Change(machine, s => s with { Setpoint = setpoint, CoolUnitOn = coolUnitOn });
+        var clamped = TemperatureLimits.Clamp(setpoint);
+        Change(machine, s => s with { Setpoint = clamped, CoolUnitOn = coolUnitOn, Temperature = coolUnitOn ? clamped + 0.5m : 12m });
+        Save();
         return Task.CompletedTask;
     }
 
@@ -35,5 +52,22 @@ public sealed class SimulatedMachines : IMachineMonitor
     {
         var updated = _states.AddOrUpdate(machine, m => change(new MachineState(m, true, false, true, 4.5m, 4m, true)), (_, old) => change(old));
         StateChanged?.Invoke(this, updated);
+    }
+
+    private List<Saved> Load()
+    {
+        if (_stateFile is null || !File.Exists(_stateFile)) return [];
+        try { return JsonSerializer.Deserialize<List<Saved>>(File.ReadAllText(_stateFile)) ?? []; }
+        catch (Exception ex) when (ex is IOException or JsonException) { return []; }
+    }
+
+    private void Save()
+    {
+        if (_stateFile is null) return;
+        lock (_fileLock)
+        {
+            var data = Machines.Select(s => new Saved(s.Machine, s.Setpoint ?? 4m, s.CoolUnitOn ?? true)).ToList();
+            File.WriteAllText(_stateFile, JsonSerializer.Serialize(data));
+        }
     }
 }
