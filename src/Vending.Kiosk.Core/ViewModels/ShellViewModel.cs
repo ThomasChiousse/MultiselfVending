@@ -37,6 +37,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     /// <summary>The customer's cart; null on the home screen.</summary>
     public Cart? Cart { get; private set; }
 
+    /// <summary>Customer's answer to "would you like a ticket?" for the current order.</summary>
+    [ObservableProperty]
+    private bool _wantsReceipt;
+
     [ObservableProperty]
     private ScreenViewModel _current;
 
@@ -78,6 +82,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     {
         Touch();
         Cart = new Cart(Context.Pricing);
+        WantsReceipt = Context.Options.Receipt.PrintByDefault;
         Current = new CatalogViewModel(this);
     }
 
@@ -87,7 +92,34 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         Current = new CatalogViewModel(this);
     }
 
-    public void OpenMenu(Menu menu) => Overlay = new MenuBuilderViewModel(this, menu);
+    /// <summary>Opens the menu builder, optionally with a product already chosen (coming from its product sheet).</summary>
+    public void OpenMenu(Menu menu, int? preselectedProductId = null) =>
+        Overlay = new MenuBuilderViewModel(this, menu, preselectedProductId);
+
+    public void ShowProductDetails(Product product) => Overlay = new ProductDetailsViewModel(this, product);
+
+    /// <summary>"Available in a menu": straight into the menu when there is one, a choice when there are several.</summary>
+    public void ShowMenusFor(Product product)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        var menus = MenusContaining(product);
+        if (menus.Count == 1) OpenMenu(menus[0], product.Id);
+        else if (menus.Count > 1) Overlay = new MenuPickerViewModel(this, product, menus);
+    }
+
+    /// <summary>
+    /// Menus a customer can order now: active, and every required step has enough options that can be dispensed
+    /// on top of what is already in the cart. Others are not shown at all.
+    /// </summary>
+    public IReadOnlyList<Menu> ServableMenus()
+    {
+        if (Cart is null || !Context.Options.Features.Menus) return [];
+        return Context.Catalog.Menus.Where(m => m.IsActive && m.Steps.Where(s => s.MinChoices > 0).All(s =>
+            s.Options.Count(o => Product(o.ProductId) is { IsActive: true } && Context.CanServe(Cart, [o.ProductId])) >= s.MinChoices)).ToList();
+    }
+
+    public IReadOnlyList<Menu> MenusContaining(Product product) =>
+        ServableMenus().Where(m => m.Steps.Any(s => s.Options.Any(o => o.ProductId == product.Id))).ToList();
 
     public void ShowMessage(string title, string? text = null, Action? then = null) =>
         Overlay = new MessageViewModel(this, title, text, then);
@@ -124,9 +156,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public void ShowPaymentChoice()
     {
         CloseOverlay();
-        var methods = AvailablePaymentMethods;
-        if (methods.Count == 1) StartSale(methods[0]);
-        else Current = new PaymentChoiceViewModel(this, methods);
+        // Always shown, even with a single payment means: it holds the recap and the ticket question.
+        Current = new PaymentChoiceViewModel(this, AvailablePaymentMethods);
     }
 
     public void StartSale(PaymentMethod method)

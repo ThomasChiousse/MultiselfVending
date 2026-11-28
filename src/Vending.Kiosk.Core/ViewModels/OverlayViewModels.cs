@@ -31,6 +31,7 @@ public sealed partial class RecommendationsViewModel : ScreenViewModel
 
     public ObservableCollection<ProductTileViewModel> Items { get; } = [];
 
+    // No product sheet from here: this popup is itself an overlay.
     private ProductTileViewModel Tile(Product p) =>
         new(p, _shell.Context.Pricing.PriceOf(p), _shell.Cart is { } c && _shell.Context.CanServe(c, [p.Id]), L, Add);
 
@@ -74,11 +75,14 @@ public sealed partial class MenuBuilderViewModel : ScreenViewModel
 {
     private readonly ShellViewModel _shell;
 
-    public MenuBuilderViewModel(ShellViewModel shell, Menu menu) : base(shell.L)
+    public MenuBuilderViewModel(ShellViewModel shell, Menu menu, int? preselectedProductId = null) : base(shell.L)
     {
         _shell = shell;
         Menu = menu;
         Build();
+        if (preselectedProductId is { } id
+            && Steps.SelectMany(s => s.Options).FirstOrDefault(o => o.Option.ProductId == id && o.IsAvailable) is { } option)
+            Toggle(option);
     }
 
     public Menu Menu { get; }

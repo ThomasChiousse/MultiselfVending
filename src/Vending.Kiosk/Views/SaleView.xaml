@@ -1,6 +1,7 @@
 <UserControl x:Class="Vending.Kiosk.Views.SaleView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:anim="clr-namespace:Vending.Kiosk.Animations">
   <Grid Margin="60,60,60,50">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -36,6 +37,8 @@
         <Image Source="/Assets/Images/paiementcb.png" Width="150" Height="153" Visibility="{Binding IsCash, Converter={StaticResource FalseToVisible}}" />
         <Image Source="/Assets/Images/paiementesp.png" Width="190" Height="140" Visibility="{Binding IsCash, Converter={StaticResource BoolToVisible}}" />
       </Grid>
+      <!-- Running clock while products are being dispensed and the payment finalised. -->
+      <anim:ClockSpinner Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" />
       <TextBlock Text="{Binding Instruction}" Style="{StaticResource Title}" TextAlignment="Center" Margin="0,30,0,0" />
       <StackPanel Visibility="{Binding InsertedText, Converter={StaticResource NullToCollapsed}}" Margin="0,30,0,0">
         <TextBlock Text="{Binding InsertedText}" FontSize="36" FontWeight="Bold" TextAlignment="Center" />
@@ -46,10 +49,16 @@
     <ItemsControl Grid.Row="2" ItemsSource="{Binding Units}" Margin="0,40,0,0">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Border Background="{StaticResource C2}" CornerRadius="10" Margin="0,6" Padding="24,16">
+          <Border Background="{StaticResource C2}" CornerRadius="10" Margin="0,6" Padding="16,10">
             <DockPanel>
-              <TextBlock x:Name="State" DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="ExtraBold" Foreground="{StaticResource Muted}" />
-              <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+              <Grid DockPanel.Dock="Left" Width="80" Height="80" Margin="0,0,20,0">
+                <Border Background="{StaticResource C3}" CornerRadius="10" />
+                <TextBlock Text="{Binding Initials}" FontSize="30" FontWeight="Black" Foreground="{StaticResource C2}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Image Source="{Binding ImagePath, Converter={StaticResource Media}}" Stretch="Uniform" Margin="6" />
+              </Grid>
+              <TextBlock x:Name="State" DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="ExtraBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Name}" FontWeight="Bold" VerticalAlignment="Center" />
             </DockPanel>
           </Border>
           <DataTemplate.Triggers>

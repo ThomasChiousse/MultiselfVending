@@ -6,7 +6,10 @@ using Vending.Domain.Sales;
 
 namespace Vending.Kiosk.Core.ViewModels;
 
-/// <summary>Categories on the left, tiles on the right, cart at the bottom.</summary>
+/// <summary>
+/// Left column: categories that hold products, then the menus that can be served right now.
+/// Right: the selected category's products. Bottom: the cart.
+/// </summary>
 public sealed partial class CatalogViewModel : ScreenViewModel
 {
     private readonly ShellViewModel _shell;
@@ -16,28 +19,21 @@ public sealed partial class CatalogViewModel : ScreenViewModel
         _shell = shell;
         Cart = new CartViewModel(shell, Refresh);
         BuildCategories();
-        SelectedCategory = Categories.FirstOrDefault();
-        if (SelectedCategory is null) Refresh();
+        Select(Categories.FirstOrDefault());
     }
 
     public ObservableCollection<CategoryItemViewModel> Categories { get; } = [];
+    public ObservableCollection<MenuTileViewModel> MenuEntries { get; } = [];
     public ObservableCollection<ProductTileViewModel> Products { get; } = [];
-    public ObservableCollection<MenuTileViewModel> Menus { get; } = [];
     public CartViewModel Cart { get; }
 
     [ObservableProperty]
     private CategoryItemViewModel? _selectedCategory;
 
-    public bool ShowsMenus => SelectedCategory?.IsMenus == true;
-
-    partial void OnSelectedCategoryChanged(CategoryItemViewModel? value)
-    {
-        OnPropertyChanged(nameof(ShowsMenus));
-        Refresh();
-    }
+    public bool HasMenus => MenuEntries.Count > 0;
 
     [RelayCommand]
-    private void SelectCategory(CategoryItemViewModel category) => SelectedCategory = category;
+    private void SelectCategory(CategoryItemViewModel category) => Select(category);
 
     [RelayCommand]
     private void Checkout() => _shell.Checkout();
@@ -45,44 +41,45 @@ public sealed partial class CatalogViewModel : ScreenViewModel
     [RelayCommand]
     private void CancelOrder() => _shell.GoHome();
 
+    private void Select(CategoryItemViewModel? category)
+    {
+        foreach (var c in Categories) c.IsSelected = ReferenceEquals(c, category);
+        SelectedCategory = category;
+        Refresh();
+    }
+
+    /// <summary>Only categories with at least one product loaded in the machine (expired units do not count).</summary>
     private void BuildCategories()
     {
         var ctx = _shell.Context;
         Categories.Clear();
-        if (ctx.Options.Features.Menus && ctx.Catalog.Menus.Any(m => m.IsActive))
-            Categories.Add(new CategoryItemViewModel(null, L["Catalog.Menus"], null));
-
-        var stockedCategoryIds = ctx.Catalog.Products.Values.Where(p => p.IsActive && ctx.IsStocked(p)).Select(p => p.CategoryId).ToHashSet();
-        foreach (var c in ctx.Catalog.Categories.Where(c => c.IsVisible && stockedCategoryIds.Contains(c.Id)))
+        var stocked = ctx.Catalog.Products.Values.Where(p => p.IsActive && ctx.IsStocked(p)).Select(p => p.CategoryId).ToHashSet();
+        foreach (var c in ctx.Catalog.Categories.Where(c => c.IsVisible && stocked.Contains(c.Id)))
             Categories.Add(new CategoryItemViewModel(c.Id, c.Name.Get(L.CatalogLanguage), c.ImagePath));
     }
 
-    /// <summary>Rebuilds tiles: prices (happy hour may have started) and availability given what is already in the cart.</summary>
+    /// <summary>Rebuilds tiles (prices, availability given the cart) and the list of menus that can still be served.</summary>
     public void Refresh()
     {
         var ctx = _shell.Context;
         var cart = _shell.Cart;
         Products.Clear();
-        Menus.Clear();
-        if (cart is null || SelectedCategory is null) { Cart.Refresh(); return; }
-
-        if (SelectedCategory.IsMenus)
+        MenuEntries.Clear();
+        if (cart is not null)
         {
-            foreach (var m in ctx.Catalog.Menus.Where(m => m.IsActive))
-                Menus.Add(new MenuTileViewModel(m, MenuIsServable(m, cart), L, _shell.OpenMenu));
+            foreach (var m in _shell.ServableMenus()) MenuEntries.Add(new MenuTileViewModel(m, L, menu => _shell.OpenMenu(menu)));
+            if (SelectedCategory is not null)
+            {
+                var pricing = ctx.Pricing;
+                foreach (var p in ctx.Catalog.Products.Values
+                             .Where(p => p.IsActive && p.CategoryId == SelectedCategory.Id && ctx.IsStocked(p))
+                             .OrderBy(p => p.Name.Get(L.CatalogLanguage), StringComparer.CurrentCulture))
+                    Products.Add(new ProductTileViewModel(p, pricing.PriceOf(p), ctx.CanServe(cart, [p.Id]), L, Add, _shell.ShowProductDetails));
+            }
         }
-        else
-        {
-            var pricing = ctx.Pricing;
-            foreach (var p in ctx.Catalog.Products.Values.Where(p => p.IsActive && p.CategoryId == SelectedCategory.Id && ctx.IsStocked(p))
-                         .OrderBy(p => p.Name.Get(L.CatalogLanguage), StringComparer.CurrentCulture))
-                Products.Add(new ProductTileViewModel(p, pricing.PriceOf(p), ctx.CanServe(cart, [p.Id]), L, Add));
-        }
+        OnPropertyChanged(nameof(HasMenus));
         Cart.Refresh();
     }
-
-    private bool MenuIsServable(Domain.Menus.Menu menu, Cart cart) =>
-        menu.Steps.Where(s => s.MinChoices > 0).All(s => s.Options.Any(o => _shell.Context.CanServe(cart, [o.ProductId])));
 
     private void Add(Product product)
     {
@@ -93,11 +90,8 @@ public sealed partial class CatalogViewModel : ScreenViewModel
     protected override void OnCultureChanged()
     {
         var selectedId = SelectedCategory?.Id;
-        var wasMenus = SelectedCategory?.IsMenus == true;
         BuildCategories();
-        var again = Categories.FirstOrDefault(c => wasMenus ? c.IsMenus : c.Id == selectedId) ?? Categories.FirstOrDefault();
-        if (ReferenceEquals(again, SelectedCategory)) Refresh();
-        else SelectedCategory = again;
+        Select(Categories.FirstOrDefault(c => c.Id == selectedId) ?? Categories.FirstOrDefault());
     }
 }
 
@@ -137,8 +131,7 @@ public sealed partial class CartViewModel(ShellViewModel shell, Action changed) 
             });
         }
         TotalText = l.Money(cart.TotalInclVat);
-        var count = cart.RequestedUnits().Values.Sum();
-        ItemsText = l.Format("Cart.Items", count);
+        ItemsText = l.Format("Cart.Items", cart.RequestedUnits().Values.Sum());
         IsEmpty = cart.IsEmpty;
     }
 

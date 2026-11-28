@@ -11,10 +11,12 @@ public enum SalePhase { Paying, Dispensing, Finishing, Problem }
 
 public enum UnitState { Waiting, Falling, Delivered, Failed }
 
-public sealed partial class SaleUnitViewModel(int productId, string name, Localization.Localizer l) : ObservableObject
+public sealed partial class SaleUnitViewModel(int productId, string name, string? imagePath, Localization.Localizer l) : ObservableObject
 {
     public int ProductId { get; } = productId;
     public string Name { get; } = name;
+    public string? ImagePath { get; } = imagePath;
+    public string Initials { get; } = ProductTileViewModel.Initial(name);
     public Guid? AttemptId { get; set; }
 
     [ObservableProperty]
@@ -45,7 +47,11 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
         Method = method;
         foreach (var (productId, count) in shell.Cart!.RequestedUnits())
             for (var i = 0; i < count; i++)
-                Units.Add(new SaleUnitViewModel(productId, shell.Product(productId)?.Name.Get(L.CatalogLanguage) ?? "?", L));
+            {
+                var product = shell.Product(productId);
+                Units.Add(new SaleUnitViewModel(productId, product?.Name.Get(L.CatalogLanguage) ?? "?",
+                    product is { ImagePaths.Count: > 0 } ? product.ImagePaths[0] : null, L));
+            }
         TotalText = L.Money(shell.Cart.TotalInclVat);
     }
 
@@ -65,6 +71,11 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
     private bool _canCancel;
 
     public bool CanUseOtherPayment => _shell.AvailablePaymentMethods.Count > 1;
+
+    /// <summary>Something is going on that the customer must wait for: the screen shows the running clock.</summary>
+    public bool IsBusy => Phase is SalePhase.Dispensing or SalePhase.Finishing;
+
+    partial void OnPhaseChanged(SalePhase value) => OnPropertyChanged(nameof(IsBusy));
 
     /// <summary>Never send the customer home while money is involved.</summary>
     public override bool AllowsInactivityTimeout => Phase == SalePhase.Problem;

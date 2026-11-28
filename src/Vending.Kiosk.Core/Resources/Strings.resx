@@ -63,4 +63,11 @@ POUR
 COMMANDER</value></data>
   <data name="Catalog.Add" xml:space="preserve"><value>Ajouter</value></data>
   <data name="Sale.Total" xml:space="preserve"><value>Montant à payer</value></data>
+  <data name="Catalog.MenuBadge" xml:space="preserve"><value>Formule</value></data>
+  <data name="Details.AvailableInMenu" xml:space="preserve"><value>Disponible en formule</value></data>
+  <data name="Details.ChooseMenu" xml:space="preserve"><value>Choisissez votre formule</value></data>
+  <data name="Payment.Recap" xml:space="preserve"><value>Récapitulatif de la commande</value></data>
+  <data name="Payment.Receipt" xml:space="preserve"><value>Souhaitez-vous un ticket ?</value></data>
+  <data name="Common.Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="Common.No" xml:space="preserve"><value>Non</value></data>
 </root>

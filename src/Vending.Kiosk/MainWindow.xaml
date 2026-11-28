@@ -6,7 +6,7 @@
   <Viewbox Stretch="Uniform">
     <Grid Width="1080" Height="1920" Background="{StaticResource C3}"
           TextElement.FontFamily="{StaticResource Montserrat}" TextElement.FontSize="24" TextElement.Foreground="{StaticResource Text}"
-          PreviewMouseDown="OnActivity" PreviewTouchDown="OnActivity">
+          PreviewMouseDown="OnActivity" PreviewTouchDown="OnActivity" ButtonBase.Click="OnAnyButtonClick">
       <Grid.RowDefinitions>
         <RowDefinition Height="140" />
         <RowDefinition Height="*" />
@@ -36,6 +36,9 @@
       <Grid Grid.RowSpan="2" Background="#994E4E4E" Visibility="{Binding Overlay, Converter={StaticResource NullToCollapsed}}">
         <ContentControl Content="{Binding Overlay}" VerticalAlignment="Center" Margin="50" />
       </Grid>
+
+      <!-- Products flying to the cart are drawn here, above overlays. -->
+      <Canvas x:Name="AnimationLayer" Grid.RowSpan="2" IsHitTestVisible="False" />
     </Grid>
   </Viewbox>
 </Window>

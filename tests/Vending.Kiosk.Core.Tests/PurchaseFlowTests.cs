@@ -94,8 +94,7 @@ public class PurchaseFlowTests
     {
         await using var k = await Kiosk.StartAsync();
         k.Shell.StartOrder();
-        k.Catalog.SelectCategoryCommand.Execute(k.Catalog.Categories.Single(c => c.IsMenus));
-        k.Catalog.Menus.Single().OpenCommand.Execute(null);
+        k.Catalog.MenuEntries.Single().OpenCommand.Execute(null);
 
         var builder = Assert.IsType<MenuBuilderViewModel>(k.Shell.Overlay);
         Assert.False(builder.ConfirmCommand.CanExecute(null));
