@@ -154,6 +154,9 @@ Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and ch
   4. Captures `total − refund` (0 € = release). The refund (`UnitShares.RefundFor`) is the exact value of the undelivered units, menu shares included.
   
   A failed capture is reported for follow-up.
+- **Confirmed rules:**
+  - **A unit that fell but wasn't collected in time is charged.** Otherwise a customer could leave dispensed items in the hatch on purpose and get them for free.
+  - **The most expensive share is refunded first.** When a product is both alone and inside a menu and one unit fails, the customer gets the higher of the two shares back.
 
 ### Remote commands
 - **Commands:** eject from a channel, dispense coins, reload the catalogue, restart, light on/off.
