@@ -49,8 +49,8 @@ src/
   Vending.Hardware.AgeCheck      ICU Lite (REST on LAN), Multi24sur7 QR              ⏳
   Vending.Hardware.Printing      USB receipt printer (model to identify)              ⏳
   Vending.Hardware.Simulators    fakes for every device, selectable in config        ⏳
-  Vending.Application            cash session, card sale, dispense orchestrator, configuration ✅; persistence-backed journal/recovery, sync, monitors ⏳
-  Vending.Persistence            EF Core + SQL Server (shared by kiosk & API)         ⏳
+  Vending.Application            cash session, card sale, dispense orchestrator, crash recovery, configuration ✅; sync, monitors ⏳
+  Vending.Persistence            EF Core + SQL Server: model, migration, stores, sale journal ✅
   Vending.Contracts              DTOs shared by API ⇄ kiosk ⇄ backoffice              ⏳
   Vending.Kiosk                  WPF, MVVM (CommunityToolkit.Mvvm), Generic Host     ⏳
   Vending.Api                    ASP.NET Core REST + SignalR                          ⏳
@@ -73,6 +73,13 @@ Each payment module has a configuration profile, edited in the backoffice and ca
 ### Languages
 - **Interface text:** one resource file per language, French by default, switched live from the screen. Adding a language does not touch code.
 - **Catalogue text** (product, category, menu, step names and descriptions): stored per language in the database (`LocalizedText`), falling back to French.
+
+### Database
+- **Engine:** SQL Server locally on each payment module, with EF Core 10 and migrations in `Vending.Persistence/Migrations`. Tests run the same model on in-memory SQLite.
+- **Separate persistence model:** the persistence entities are distinct from the domain, and the stores map between the two. That keeps EF out of business rules and lets the backoffice schema evolve on its own.
+- **Catalogue texts:** stored as one JSON column per text, keyed by culture.
+- **Stock:** one row per batch with its position in the channel. Every change is also appended to `StockMovements`, which is what gets synced to the API.
+- **Sales:** `SaleUnits` holds one row per physical unit with its share of the price and its VAT rate, as the basis for accounting and refunds.
 
 ### Money and VAT
 - `decimal` euros, rounded to the cent half away from zero.
@@ -146,7 +153,15 @@ Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and ch
   - stock is decremented as soon as a unit leaves its channel, even if it's never collected.
 - **When a channel fails:** it is blocked, the units behind it are skipped, and what's missing is re-planned on other channels (up to 3 rounds).
 - **Unknown results are never retried, to avoid a double dispense:** if the unit was seen leaving its channel it counts as delivered, otherwise as not delivered. Either way it's flagged for the backoffice.
-- **Journal:** every attempt is written to an `IDispenseJournal` (attempt, token, left channel, result) for crash recovery. The persistent journal and the recovery on restart come with the database.
+- **Journal:** `EfSaleJournal` saves every step before the call returns:
+  - the sale, its lines and its per-unit shares;
+  - the pre-authorisation reference;
+  - each attempt (token, left channel, result).
+  "Left channel" decrements the stock batch and writes a `StockMovement` in the same transaction.
+- **Crash recovery:** `SaleRecovery` runs at start-up, before the kiosk takes customers.
+  - A sale interrupted before payment is closed as abandoned.
+  - An authorised card sale is captured for exactly the units recorded as fallen (0 € = release).
+  - Cash and account sales record what is owed, for the backoffice.
 - **`CardSaleProcessor`:**
   1. Checks availability *before* touching the terminal.
   2. Pre-authorises the total.

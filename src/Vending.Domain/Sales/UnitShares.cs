@@ -37,11 +37,16 @@ public static class UnitShares
     /// Value to give back when some units were not delivered: for each product, the most expensive shares
     /// of that product are refunded first (in the customer's favour when the same product is both in a menu and alone).
     /// </summary>
-    public static decimal RefundFor(IEnumerable<CartLine> lines, IReadOnlyDictionary<int, int> notDelivered)
+    public static decimal RefundFor(IEnumerable<CartLine> lines, IReadOnlyDictionary<int, int> notDelivered) =>
+        RefundFor(Of(lines).Select(s => (s.Product.Id, s.Amount)), notDelivered);
+
+    /// <summary>Same rule on stored shares (product id, amount), e.g. when recovering a sale after a crash.</summary>
+    public static decimal RefundFor(IEnumerable<(int ProductId, decimal Amount)> shares, IReadOnlyDictionary<int, int> notDelivered)
     {
+        ArgumentNullException.ThrowIfNull(shares);
         ArgumentNullException.ThrowIfNull(notDelivered);
-        return Of(lines)
-            .GroupBy(s => s.Product.Id)
+        return shares
+            .GroupBy(s => s.ProductId)
             .Sum(g => g.OrderByDescending(s => s.Amount).Take(notDelivered.GetValueOrDefault(g.Key)).Sum(s => s.Amount));
     }
 

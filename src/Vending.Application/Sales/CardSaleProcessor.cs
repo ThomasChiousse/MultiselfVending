@@ -43,7 +43,7 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         Inventory inventory,
         Func<int, ProductDispenseInfo> productInfo,
         DateOnly today,
-        IDispenseJournal? journal = null,
+        ISaleJournal? journal = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cart);
@@ -56,16 +56,20 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         if (!check.IsComplete)
             return new CardSaleResult(CardSaleStatus.NotAvailable, 0, 0, 0, null, null, null, check.Missing);
 
+        journal ??= NullSaleJournal.Instance;
+        var saleId = journal.Start(cart, PaymentMethod.Card);
         var total = cart.TotalInclVat;
         var auth = await terminal.AuthorizeAsync(total, cancellationToken).ConfigureAwait(false);
         if (!auth.IsApproved)
         {
             LogNotAuthorized(total, auth.Outcome, auth.Message);
+            journal.Abandoned(saleId, $"{auth.Outcome}: {auth.Message}");
             return new CardSaleResult(CardSaleStatus.PaymentNotAuthorized, 0, 0, 0, null, auth, null);
         }
 
         // From here on the customer's money is reserved: dispensing and capture must not be cancelled half-way.
-        var report = await orchestrator.RunAsync(inventory, requested, productInfo, today, journal, CancellationToken.None)
+        journal.Authorized(saleId, auth);
+        var report = await orchestrator.RunAsync(inventory, requested, productInfo, today, journal.Dispensing(saleId), CancellationToken.None)
             .ConfigureAwait(false);
 
         var refund = UnitShares.RefundFor(cart.Lines, report.NotDelivered);
@@ -75,8 +79,10 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         if (!completion.IsApproved)
         {
             LogCaptureFailed(charge, completion.Outcome, completion.Message);
+            journal.Finished(saleId, SaleStatus.CaptureFailed, 0, refund, completion);
             return new CardSaleResult(CardSaleStatus.CaptureFailed, total, 0, refund, report, auth, completion);
         }
+        journal.Finished(saleId, SaleStatus.Completed, charge, refund, completion);
         return new CardSaleResult(CardSaleStatus.Completed, total, charge, refund, report, auth, completion);
     }
 

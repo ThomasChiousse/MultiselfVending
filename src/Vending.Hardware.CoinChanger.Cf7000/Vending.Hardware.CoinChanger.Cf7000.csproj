@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Vending.Hardware.Abstractions\Vending.Hardware.Abstractions.csproj" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup Condition="'$(HasCf7000)' == 'true'">
     <Reference Include="CF7000 API" HintPath="$(Cf7000Dll)" />
