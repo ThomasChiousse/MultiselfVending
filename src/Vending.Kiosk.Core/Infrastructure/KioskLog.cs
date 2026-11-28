@@ -18,8 +18,11 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Back to home screen ({Reason})")]
     public static partial void BackHome(this ILogger logger, string reason);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Sale {Method}: {Status}, charged {Charged} €, refunded {Refunded} €, owed {Owed} € — {CollectFrom}")]
-    public static partial void SaleFinished(this ILogger logger, string method, string status, decimal charged, decimal refunded, decimal owed, string? collectFrom);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Card sale {Status}: charged {Charged} €, refunded {Refunded} € — {CollectFrom}")]
+    public static partial void CardSaleFinished(this ILogger logger, Vending.Application.Sales.CardSaleStatus status, decimal charged, decimal refunded, string? collectFrom);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Cash sale {Status}: charged {Charged} €, refunded {Refunded} €, owed {Owed} € — {CollectFrom}")]
+    public static partial void CashSaleFinished(this ILogger logger, Vending.Application.Sales.CashSaleStatus status, decimal charged, decimal refunded, decimal owed, string? collectFrom);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Payment not completed: {Reason}")]
     public static partial void PaymentProblem(this ILogger logger, string reason);

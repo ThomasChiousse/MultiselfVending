@@ -121,7 +121,7 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
     private void NextMachine() => SelectMachine(Machines[(Machines.ToList().IndexOf(SelectedMachine) + 1) % Machines.Count]);
 
     [RelayCommand]
-    private void Exit() => _shell.GoHome();
+    private void Exit() => _shell.GoHome("manager left");
 
     /// <summary>The manager is choosing a setpoint: machine reports must not overwrite it until it is sent.</summary>
     private bool _editingSetpoint;

@@ -42,7 +42,7 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable
     private void Checkout() => _shell.Checkout();
 
     [RelayCommand]
-    private void CancelOrder() => _shell.GoHome();
+    private void CancelOrder() => _shell.GoHome("order cancelled by the customer");
 
     /// <summary>
     /// Rebuilds everything that depends on stock and cart, after any change:

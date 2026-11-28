@@ -12,3 +12,5 @@ appsettings.*.local.json
 *.db
 # Vendor binaries (Ingenico Bleutec.CB.dll, MEI "CF7000 API.dll", SiUSBXp.dll) — copied in locally, never committed.
 lib/
+logs/
+simulated-machines.json

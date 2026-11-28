@@ -80,7 +80,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         {
             // A forgotten manager screen let customers dispense for free: it closes itself.
             if (Context.Clock.GetUtcNow() - _lastActivity >= TimeSpan.FromSeconds(Context.Options.HomeScreen.ManagerInactivitySeconds))
-                GoHome();
+            {
+                Context.Log?.ManagerTimedOut(Context.Options.HomeScreen.ManagerInactivitySeconds);
+                GoHome("manager screen timed out");
+            }
             return;
         }
         if (_stillThere is not null)
@@ -116,13 +119,14 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         _stillThere = null;
         _overlayBeforeStillThere?.Dispose();
         _overlayBeforeStillThere = null;
-        GoHome();
+        GoHome("customer gone (no answer to \"still there?\")");
     }
 
     // ---- navigation -------------------------------------------------------------------------------
 
-    public void GoHome()
+    public void GoHome(string reason = "end of order")
     {
+        if (!IsHome) Context.Log?.BackHome(reason);
         if (_stillThere is not null)
         {
             _overlayBeforeStillThere?.Dispose();
@@ -153,6 +157,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         CloseOverlay();
         Cart = null;
         Touch();
+        Context.Log?.ManagerOpened(machine);
         Current = new ManagerViewModel(this, machine);
     }
 
@@ -160,6 +165,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     {
         var wasOpen = _doorOpen.GetValueOrDefault(state.Machine);
         _doorOpen[state.Machine] = state.IsDoorOpen;
+        if (wasOpen != state.IsDoorOpen) Context.Log?.Door(state.Machine, state.IsDoorOpen ? "opened" : "closed");
         if (state.IsDoorOpen && !wasOpen) OnDoorOpened(state.Machine);
     });
 
@@ -184,6 +190,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         Touch();
         Cart = new Cart(Context.Pricing);
         WantsReceipt = Context.Options.Receipt.PrintByDefault;
+        Context.Log?.OrderStarted();
         Current = new CatalogViewModel(this);
     }
 

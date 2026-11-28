@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Vending.Application.Sales;
 using Vending.Hardware.Abstractions.Dispensing;
 using Vending.Hardware.Abstractions.Payment;
+using Vending.Kiosk.Core.Infrastructure;
 
 namespace Vending.Kiosk.Core.ViewModels;
 
@@ -138,6 +139,7 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
                     _shell.CartNoLongerAvailable(result.Missing!);
                     break;
                 case CardSaleStatus.PaymentNotAuthorized:
+                    _shell.Context.Log?.PaymentProblem($"card {result.Authorization?.Outcome}");
                     ShowProblem(result.Authorization?.Outcome switch
                     {
                         PaymentOutcome.Declined => L["Sale.Declined"],
@@ -147,7 +149,9 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
                     break;
                 default:
                     MarkUndelivered();
-                    _shell.ShowThanks(result.Charged, result.Refunded, 0, result.Status == CardSaleStatus.CaptureFailed, CollectFromText);
+                    var cardWhere = CollectFromText;
+                    _shell.Context.Log?.CardSaleFinished(result.Status, result.Charged, result.Refunded, cardWhere);
+                    _shell.ShowThanks(result.Charged, result.Refunded, 0, result.Status == CardSaleStatus.CaptureFailed, cardWhere);
                     break;
             }
         });
@@ -182,12 +186,15 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
         {
             if (result.Status == CashSaleStatus.Cancelled)
             {
+                _shell.Context.Log?.CashSaleFinished(CashSaleStatus.Cancelled, 0, result.Payout.Paid, result.Owed, null);
                 if (result.Owed > 0) _shell.ShowThanks(0, 0, result.Owed, false);
                 else ShowProblem(L["Sale.Cancelled"]);
                 return;
             }
             MarkUndelivered();
-            _shell.ShowThanks(result.Charged, result.Refunded, result.Owed, false, CollectFromText);
+            var where = CollectFromText;
+            _shell.Context.Log?.CashSaleFinished(result.Status, result.Charged, result.Refunded, result.Owed, where);
+            _shell.ShowThanks(result.Charged, result.Refunded, result.Owed, false, where);
         });
     }
 

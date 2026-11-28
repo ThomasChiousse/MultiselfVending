@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Vending.Kiosk.Core.Composition;
 using Vending.Kiosk.Core.Infrastructure;
 using Vending.Kiosk.Core.Localization;
+using Vending.Kiosk.Core.Logging;
 using Vending.Kiosk.Core.ViewModels;
 
 namespace Vending.Kiosk;
@@ -31,6 +32,8 @@ public partial class App : System.Windows.Application
             var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
             if (simulator) builder.Configuration.AddJsonFile("appsettings.Simulator.json", optional: false);
             builder.Configuration.AddJsonFile("appsettings.local.json", optional: true);
+            // Monthly text logs: logs\2026\11_november.txt (folder configurable with "Logging:File:Folder").
+            builder.Logging.AddMonthlyFiles(Path.Combine(AppContext.BaseDirectory, builder.Configuration["Logging:File:Folder"] ?? "logs"));
             builder.Services.AddKiosk(builder.Configuration);
             _host = builder.Build();
 
@@ -70,6 +73,8 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
 #pragma warning restore CA1031
         {
+            using (var fallback = new MonthlyFileLoggerProvider(Path.Combine(AppContext.BaseDirectory, "logs")))
+                fallback.CreateLogger("Startup").Log(Microsoft.Extensions.Logging.LogLevel.Critical, 0, "Start-up failed", ex, (m, _) => m);
             MessageBox.Show(ex.ToString(), "Démarrage impossible", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }

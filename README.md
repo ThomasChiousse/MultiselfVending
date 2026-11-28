@@ -50,6 +50,17 @@ This file is read last, so it also works together with `--simulator`: real datab
 
 The database login needs permission to create the database the first time, for example `dbcreator`; afterwards `db_owner` on that database is enough. To create the schema yourself instead, run [`db/create-or-update-database.sql`](db/create-or-update-database.sql), which is idempotent.
 
+## Logs
+
+Notable events go to text files next to the exe, one per month in a folder per year: `logs\2026\11_november.txt`. Every line starts with the date and time:
+
+```
+2026-11-30 12:04:51.207 [INF] Kiosk: Order started
+2026-11-30 12:05:33.940 [INF] Kiosk: Card sale Completed: charged 4,20 €, refunded 0 € — Vos produits sont dans : Machine 1
+```
+
+That covers orders, sales, payment problems, doors, the manager screen and every stock change, temperature changes, and the JSD, terminal and coin-changer drivers. Levels are set in `appsettings.json` (`Logging:LogLevel`), and the folder can be changed with `Logging:File:Folder`.
+
 ## Pictures
 
 - **Product and category pictures:** go in `media/images` next to the exe. The catalogue stores just the file name (`chips.png`).
