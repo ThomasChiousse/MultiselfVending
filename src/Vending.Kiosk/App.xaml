@@ -225,5 +225,7 @@
     <DataTemplate DataType="{x:Type vm:ProductDetailsViewModel}"><v:ProductDetailsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:MenuPickerViewModel}"><v:MenuPickerView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:StillThereViewModel}"><v:StillThereView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ManagerViewModel}"><v:ManagerView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ChannelEditorViewModel}"><v:ChannelEditorView /></DataTemplate>
   </Application.Resources>
 </Application>

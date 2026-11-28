@@ -197,6 +197,10 @@ public sealed class HomeScreenOptions
 
     /// <summary>Thanks screen before going home: everything dispensed / something went wrong.</summary>
     public int ThanksSecondsSuccess { get; init; } = 5;
+
+    /// <summary>The manager screen closes itself after this long without a touch (a forgotten manager
+    /// screen let customers dispense for free).</summary>
+    public int ManagerInactivitySeconds { get; init; } = 240;
     public int ThanksSecondsProblem { get; init; } = 15;
 }
 

@@ -1,0 +1,137 @@
+<UserControl x:Class="Vending.Kiosk.Views.ManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Manager screen: one machine, trays from top (18) to bottom (11), channels left to right. -->
+  <Grid Background="{StaticResource C2}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Machine selector, door, exit -->
+    <DockPanel Margin="30,20,30,10">
+      <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding L[Manager.Exit]}" Command="{Binding ExitCommand}" Margin="0" />
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Style="{StaticResource SquareButton}" Width="70" MinHeight="70" Content="‹" Command="{Binding PreviousMachineCommand}"
+                Visibility="{Binding HasSeveralMachines, Converter={StaticResource BoolToVisible}}" />
+        <TextBlock Text="{Binding MachineLabel}" FontSize="40" FontWeight="Black" Foreground="{StaticResource C4}" VerticalAlignment="Center" Margin="20,0" />
+        <Button Style="{StaticResource SquareButton}" Width="70" MinHeight="70" Content="›" Command="{Binding NextMachineCommand}"
+                Visibility="{Binding HasSeveralMachines, Converter={StaticResource BoolToVisible}}" />
+        <Border CornerRadius="8" Padding="14,6" Margin="24,0,0,0" VerticalAlignment="Center">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="Background" Value="{StaticResource Success}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDoorOpen}" Value="True"><Setter Property="Background" Value="{StaticResource Promo}" /></DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <Grid>
+            <TextBlock Text="{Binding L[Manager.DoorOpen]}" Foreground="White" FontWeight="Bold" FontSize="20"
+                       Visibility="{Binding IsDoorOpen, Converter={StaticResource BoolToVisible}}" />
+            <TextBlock Text="{Binding L[Manager.DoorClosed]}" Foreground="White" FontWeight="Bold" FontSize="20"
+                       Visibility="{Binding IsDoorOpen, Converter={StaticResource FalseToVisible}}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </DockPanel>
+
+    <!-- Temperature -->
+    <Border Grid.Row="1" Background="{StaticResource C3}" CornerRadius="12" Margin="30,0,30,10" Padding="20,10">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{Binding L[Manager.Temperature]}" FontWeight="Bold" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding TemperatureText}" FontSize="30" FontWeight="Black" Foreground="{StaticResource C1}" VerticalAlignment="Center" Margin="16,0,40,0" />
+          <TextBlock Text="{Binding L[Manager.Setpoint]}" FontWeight="Bold" VerticalAlignment="Center" />
+          <Button Style="{StaticResource SquareButton}" Content="−" Command="{Binding SetpointDownCommand}" Margin="16,4,4,4" />
+          <TextBlock Text="{Binding SetpointText}" FontSize="26" FontWeight="ExtraBold" Width="120" TextAlignment="Center" VerticalAlignment="Center" />
+          <Button Style="{StaticResource SquareButton}" Content="+" Command="{Binding SetpointUpCommand}" />
+          <Button Style="{StaticResource OutlineButton}" Content="{Binding L[Manager.Apply]}" Command="{Binding ApplyTemperatureCommand}"
+                  MinHeight="56" FontSize="22" Padding="20,4" Margin="20,4,0,4" />
+        </StackPanel>
+        <TextBlock Text="{Binding StatusText}" FontSize="18" Foreground="{StaticResource Muted}" Margin="0,4,0,0"
+                   Visibility="{Binding StatusText, Converter={StaticResource NullToCollapsed}}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Trays -->
+    <ItemsControl Grid.Row="2" ItemsSource="{Binding Trays}" Margin="30,0,30,0">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <DockPanel Margin="0,4">
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" FontWeight="ExtraBold" FontSize="18" Foreground="{StaticResource C4}"
+                       Width="110" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="{Binding DataContext.L[Manager.AddChannel], RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    Command="{Binding AddChannelCommand}" MinHeight="50" FontSize="16" Padding="10,2" Margin="8,0,0,0"
+                    Visibility="{Binding CanAddChannel, Converter={StaticResource BoolToVisible}}" />
+            <ItemsControl ItemsSource="{Binding Cells}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource BareButton}" Command="{Binding OpenCommand}" Margin="3,0">
+                    <Border x:Name="Cell" Background="{StaticResource C3}" BorderBrush="{StaticResource C1}" BorderThickness="3" CornerRadius="10" Padding="6,4">
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto" />
+                          <RowDefinition Height="*" />
+                          <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding UnitsText}" FontSize="15" FontWeight="ExtraBold" />
+                          <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Black" Foreground="{StaticResource C1}" />
+                        </DockPanel>
+                        <Image Grid.Row="1" Source="{Binding ImagePath, Converter={StaticResource Media}}" Stretch="Uniform" Margin="4" MaxHeight="70" />
+                        <StackPanel Grid.Row="2">
+                          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" TextAlignment="Center" TextTrimming="CharacterEllipsis" MaxHeight="34" />
+                          <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource Muted}" TextAlignment="Center" TextTrimming="CharacterEllipsis" MaxHeight="28"
+                                     Visibility="{Binding Detail, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding State}" Value="Empty">
+                      <Setter TargetName="Cell" Property="Background" Value="{StaticResource C2}" />
+                      <Setter TargetName="Cell" Property="BorderBrush" Value="#FFBFC4CC" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="ExpiresSoon">
+                      <Setter TargetName="Cell" Property="BorderBrush" Value="{StaticResource Promo}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="Expired">
+                      <Setter TargetName="Cell" Property="BorderBrush" Value="{StaticResource Danger}" />
+                      <Setter TargetName="Cell" Property="Background" Value="#FFFFEBEE" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="Blocked">
+                      <Setter TargetName="Cell" Property="BorderBrush" Value="{StaticResource C4}" />
+                      <Setter TargetName="Cell" Property="Background" Value="#FFD5D5D5" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </DockPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Legend and auto-exit -->
+    <DockPanel Grid.Row="3" Margin="30,10,30,20">
+      <TextBlock DockPanel.Dock="Right" Text="{Binding AutoExitText}" FontSize="16" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+      <StackPanel Orientation="Horizontal">
+        <Border Width="22" Height="22" CornerRadius="4" BorderThickness="3" BorderBrush="{StaticResource Danger}" Background="#FFFFEBEE" />
+        <TextBlock Text="{Binding L[Manager.Legend.Expired]}" FontSize="16" Margin="6,0,20,0" VerticalAlignment="Center" />
+        <Border Width="22" Height="22" CornerRadius="4" BorderThickness="3" BorderBrush="{StaticResource Promo}" Background="White" />
+        <TextBlock Text="{Binding L[Manager.Legend.Soon]}" FontSize="16" Margin="6,0,20,0" VerticalAlignment="Center" />
+        <Border Width="22" Height="22" CornerRadius="4" BorderThickness="3" BorderBrush="{StaticResource C4}" Background="#FFD5D5D5" />
+        <TextBlock Text="{Binding L[Manager.Legend.Blocked]}" FontSize="16" Margin="6,0,0,0" VerticalAlignment="Center" />
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</UserControl>

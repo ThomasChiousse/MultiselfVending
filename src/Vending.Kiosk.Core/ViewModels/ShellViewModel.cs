@@ -27,6 +27,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         _current = new HomeViewModel(this);
         _lastActivity = context.Clock.GetUtcNow();
         _inactivityTimer = context.Clock.CreateTimer(_ => Ui.Post(CheckInactivity), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        if (context.Machines is { } machines)
+        {
+            foreach (var m in machines.Machines) _doorOpen[m.Machine] = m.IsDoorOpen;
+            machines.StateChanged += OnMachineState;
+        }
     }
 
     public KioskContext Context { get; }
@@ -71,6 +76,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     /// </summary>
     private void CheckInactivity()
     {
+        if (Current is ManagerViewModel)
+        {
+            // A forgotten manager screen let customers dispense for free: it closes itself.
+            if (Context.Clock.GetUtcNow() - _lastActivity >= TimeSpan.FromSeconds(Context.Options.HomeScreen.ManagerInactivitySeconds))
+                GoHome();
+            return;
+        }
         if (_stillThere is not null)
         {
             _stillThere.Tick();
@@ -121,6 +133,50 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         Cart = null;
         L.Reset();
         Current = new HomeViewModel(this);
+
+        // A door opened while a customer was paying: the manager screen opens now, if the door is still open.
+        if (_pendingManagerMachine is { } waiting)
+        {
+            _pendingManagerMachine = null;
+            if (_doorOpen.GetValueOrDefault(waiting)) OpenManager(waiting);
+        }
+    }
+
+    // ---- manager --------------------------------------------------------------------------------------------
+
+    private readonly Dictionary<int, bool> _doorOpen = [];
+    private int? _pendingManagerMachine;
+
+    /// <summary>Stock management for <paramref name="machine"/>. Any order in progress is abandoned.</summary>
+    public void OpenManager(int machine)
+    {
+        CloseOverlay();
+        Cart = null;
+        Touch();
+        Current = new ManagerViewModel(this, machine);
+    }
+
+    private void OnMachineState(object? sender, Hardware.Abstractions.Machines.MachineState state) => Ui.Post(() =>
+    {
+        var wasOpen = _doorOpen.GetValueOrDefault(state.Machine);
+        _doorOpen[state.Machine] = state.IsDoorOpen;
+        if (state.IsDoorOpen && !wasOpen) OnDoorOpened(state.Machine);
+    });
+
+    /// <summary>
+    /// Opening a machine door is how the manager gets in, landing on that machine. Never in the middle of a payment
+    /// or dispensing: then it opens as soon as the sale is over.
+    /// </summary>
+    private void OnDoorOpened(int machine)
+    {
+        if (Current is ManagerViewModel manager)
+        {
+            manager.SelectMachine(machine);
+            return;
+        }
+        var interruptible = IsHome || (Current.AllowsInactivityTimeout && Overlay?.AllowsInactivityTimeout != false);
+        if (interruptible) OpenManager(machine);
+        else _pendingManagerMachine = machine;
     }
 
     public void StartOrder()
@@ -174,7 +230,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         var o = Overlay;
         Overlay = null;
         o?.Dispose();
-        (Current as CatalogViewModel)?.Refresh();
+        (Current as IRefreshable)?.Refresh();
     }
 
     /// <summary>Pay button: recommendations first (only if there is something to suggest), then the payment choice.</summary>
@@ -240,6 +296,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _inactivityTimer.Dispose();
+        if (Context.Machines is { } machines) machines.StateChanged -= OnMachineState;
         Current.Dispose();
         Overlay?.Dispose();
     }

@@ -74,4 +74,37 @@ ORDER</value></data>
   <data name="StillThere.Countdown" xml:space="preserve"><value>Back to the home screen in {0} s</value></data>
   <data name="Sale.CollectFrom" xml:space="preserve"><value>Your items are in: {0}</value></data>
   <data name="Common.And" xml:space="preserve"><value>and</value></data>
+  <data name="Manager.Title" xml:space="preserve"><value>Machine management</value></data>
+  <data name="Manager.Tray" xml:space="preserve"><value>Tray {0}</value></data>
+  <data name="Manager.Channel" xml:space="preserve"><value>Channel {0}</value></data>
+  <data name="Manager.Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Manager.Temperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="Manager.Setpoint" xml:space="preserve"><value>Setpoint</value></data>
+  <data name="Manager.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Manager.DoorOpen" xml:space="preserve"><value>Door open</value></data>
+  <data name="Manager.DoorClosed" xml:space="preserve"><value>Door closed</value></data>
+  <data name="Manager.CloseDoorForTemperature" xml:space="preserve"><value>Close the door to set the temperature</value></data>
+  <data name="Manager.SetpointSent" xml:space="preserve"><value>Setpoint sent: {0}</value></data>
+  <data name="Manager.Empty" xml:space="preserve"><value>Empty</value></data>
+  <data name="Manager.Units" xml:space="preserve"><value>{0} pcs</value></data>
+  <data name="Manager.AddChannel" xml:space="preserve"><value>+ channel</value></data>
+  <data name="Manager.AutoExit" xml:space="preserve"><value>Closes automatically after {0} min without action</value></data>
+  <data name="Manager.Legend.Expired" xml:space="preserve"><value>Expired in front</value></data>
+  <data name="Manager.Legend.Soon" xml:space="preserve"><value>Expiring soon</value></data>
+  <data name="Manager.Legend.Blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Editor.Content" xml:space="preserve"><value>Content (front to back)</value></data>
+  <data name="Editor.Front" xml:space="preserve"><value>Front</value></data>
+  <data name="Editor.AddBehind" xml:space="preserve"><value>Add behind</value></data>
+  <data name="Editor.Quantity" xml:space="preserve"><value>Quantity</value></data>
+  <data name="Editor.Expiry" xml:space="preserve"><value>Best before</value></data>
+  <data name="Editor.NoExpiry" xml:space="preserve"><value>No date</value></data>
+  <data name="Editor.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Editor.Clear" xml:space="preserve"><value>Empty channel</value></data>
+  <data name="Editor.Unblock" xml:space="preserve"><value>Unblock channel</value></data>
+  <data name="Editor.DispenseOne" xml:space="preserve"><value>Dispense 1 (test)</value></data>
+  <data name="Editor.Dispensing" xml:space="preserve"><value>Dispensing…</value></data>
+  <data name="Editor.Dispensed" xml:space="preserve"><value>Product dispensed</value></data>
+  <data name="Editor.NotDispensed" xml:space="preserve"><value>Not dispensed: {0}</value></data>
+  <data name="Editor.ChooseProduct" xml:space="preserve"><value>Choose a product</value></data>
+  <data name="Editor.DoorHint" xml:space="preserve"><value>The machine does not dispense with its door open.</value></data>
 </root>

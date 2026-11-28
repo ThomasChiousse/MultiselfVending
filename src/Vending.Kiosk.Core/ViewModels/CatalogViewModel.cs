@@ -10,7 +10,7 @@ namespace Vending.Kiosk.Core.ViewModels;
 /// Left column: categories that hold products, then the menus that can be served right now.
 /// Right: the selected category's products. Bottom: the cart.
 /// </summary>
-public sealed partial class CatalogViewModel : ScreenViewModel
+public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable
 {
     private readonly ShellViewModel _shell;
 

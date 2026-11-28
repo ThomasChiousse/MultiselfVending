@@ -40,6 +40,9 @@ public sealed class KioskContext
 
     public string MachineLabel(int machine) => Options.Jsd.LabelOf(machine);
 
+    /// <summary>Stock changes from the manager screen (set at start-up).</summary>
+    public StockAdministration? Admin { get; set; }
+
     public DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
     public PriceCalculator Pricing => new(Options.Features.HappyHours ? Catalog.HappyHours : [], Clock);

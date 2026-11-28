@@ -51,6 +51,18 @@ public sealed class SimulatorPanel : Window
             terminal.Operation += (_, text) => Dispatcher.BeginInvoke(() => Log(text));
         }
 
+        if (sims.Machines is { } machines)
+        {
+            root.Children.Add(Header("Portes (ouvrir = écran gestionnaire)"));
+            foreach (var m in machines.Machines)
+            {
+                var row = new WrapPanel();
+                row.Children.Add(Btn($"Ouvrir porte {context.MachineLabel(m.Machine)}", () => { machines.SetDoor(m.Machine, true); Log($"Porte {m.Machine} ouverte"); }));
+                row.Children.Add(Btn("Fermer", () => { machines.SetDoor(m.Machine, false); Log($"Porte {m.Machine} fermée"); }));
+                root.Children.Add(row);
+            }
+        }
+
         if (sims.Dispenser is { } dispenser)
         {
             root.Children.Add(Header("Distributeur"));

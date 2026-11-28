@@ -1,0 +1,131 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Vending.Application.Sales;
+using Vending.Domain.Stock;
+using Vending.Kiosk.Core.ViewModels;
+using Vending.Persistence;
+using Vending.Persistence.Entities;
+
+namespace Vending.Kiosk.Core.Tests;
+
+public class ManagerTests
+{
+    private static ChannelAddress A(int tray, int ch) => new(0, tray, ch);
+
+    [Fact]
+    public async Task Opening_a_door_on_the_home_screen_opens_the_manager_on_that_machine()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Sim.Machines!.SetDoor(0, open: true);
+
+        var manager = Assert.IsType<ManagerViewModel>(k.Shell.Current);
+        Assert.Equal(0, manager.SelectedMachine);
+        Assert.True(manager.IsDoorOpen);
+        Assert.Equal(18, manager.Trays[0].Tray);                  // top tray first
+        var tray12 = manager.Trays.Single(t => t.Tray == 12);
+        Assert.Equal(2, tray12.Cells.Count);
+        Assert.Equal("Chips nature", tray12.Cells[0].Name);
+        Assert.Equal("+ 6 Barre chocolatée", tray12.Cells[0].Detail);
+        Assert.Equal(ChannelCellState.Expired, manager.Trays.Single(t => t.Tray == 15).Cells[0].State);
+    }
+
+    [Fact]
+    public async Task Door_opened_during_a_cash_payment_waits_for_the_end_of_the_sale()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.StartOrder();
+        k.Select("Boissons");
+        k.Tile("Eau minérale 50 cl").AddCommand.Execute(null);
+        k.Shell.StartSale(PaymentMethod.Cash);
+        k.Sim.CoinChanger!.Insert(0.50m);
+
+        k.Sim.Machines!.SetDoor(0, open: true);
+        Assert.IsType<SaleViewModel>(k.Shell.Current);           // the customer's money comes first
+
+        k.Sim.CoinChanger.Insert(0.50m);
+        await Kiosk.Until(() => k.Shell.Current is ThanksViewModel);
+        k.Shell.GoHome();
+        Assert.IsType<ManagerViewModel>(k.Shell.Current);
+    }
+
+    [Fact]
+    public async Task Forgotten_manager_screen_closes_after_4_minutes()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero));
+        await using var k = await Kiosk.StartAsync(clock);
+        k.Sim.Machines!.SetDoor(0, open: true);
+        Assert.IsType<ManagerViewModel>(k.Shell.Current);
+
+        Kiosk.Tick(clock, 239);
+        Assert.IsType<ManagerViewModel>(k.Shell.Current);
+        Assert.Null(k.Shell.Overlay);                            // never "are you still there?" for the manager
+        Kiosk.Tick(clock, 1);
+        Assert.True(k.Shell.IsHome);
+    }
+
+    [Fact]
+    public async Task Manager_loads_a_new_channel_and_it_is_saved_and_sellable()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Sim.Machines!.SetDoor(0, open: true);
+        var manager = (ManagerViewModel)k.Shell.Current;
+
+        manager.Trays.Single(t => t.Tray == 16).AddChannelCommand.Execute(null);
+        var editor = Assert.IsType<ChannelEditorViewModel>(k.Shell.Overlay);
+        Assert.Equal(A(16, 0), editor.Address);
+        editor.SelectLetterCommand.Execute("E");
+        editor.ChooseProductCommand.Execute(editor.Products.Single(p => p.Name == "Eau minérale 50 cl"));
+        editor.AddQuantityUpCommand.Execute(null);
+        editor.AddQuantityUpCommand.Execute(null);
+        await editor.AddCommand.ExecuteAsync(null);
+
+        Assert.Equal(3, Assert.Single(editor.Batches).Quantity);
+        Assert.Equal(11, k.Context.Inventory.AvailableQuantity(10, k.Context.Today));   // 8 + 3
+
+        await using var db = await k.Services.GetRequiredService<IDbContextFactory<VendingDbContext>>().CreateDbContextAsync();
+        Assert.Equal(3, await db.StockMovements.Where(m => m.Reason == StockMovementReason.Refill).SumAsync(m => m.Delta));
+    }
+
+    [Fact]
+    public async Task Ejecting_the_expired_front_unit_unblocks_the_product_and_is_not_a_sale()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Sim.Machines!.SetDoor(0, open: true);
+        var manager = (ManagerViewModel)k.Shell.Current;
+        manager.Trays.Single(t => t.Tray == 15).Cells[0].OpenCommand.Execute(null);
+        var editor = (ChannelEditorViewModel)k.Shell.Overlay!;
+        Assert.True(editor.Batches[0].IsExpired);
+
+        await editor.DispenseOneCommand.ExecuteAsync(null);
+
+        Assert.Equal("Produit distribué", editor.StatusText);
+        Assert.False(editor.Batches[0].IsExpired);
+        Assert.Equal(6, k.Context.Inventory.AvailableQuantity(40, k.Context.Today));
+        await using var db = await k.Services.GetRequiredService<IDbContextFactory<VendingDbContext>>().CreateDbContextAsync();
+        Assert.Equal(-1, await db.StockMovements.Where(m => m.Reason == StockMovementReason.Ejection).SumAsync(m => m.Delta));
+        Assert.Empty(db.Sales);
+    }
+
+    [Fact]
+    public async Task Quantities_and_dates_are_edited_in_place()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.OpenManager(0);
+        var manager = (ManagerViewModel)k.Shell.Current;
+        manager.OpenChannel(A(11, 0));
+        var editor = (ChannelEditorViewModel)k.Shell.Overlay!;
+
+        await editor.DecreaseCommand.ExecuteAsync(editor.Batches[0]);
+        Assert.Equal(7, editor.Batches[0].Quantity);
+        await editor.ExpiryLaterCommand.ExecuteAsync(editor.Batches[0]);
+        Assert.Equal(k.Context.Today.AddDays(1), k.Context.Inventory[A(11, 0)].Batches[0].ExpiresOn);
+        await editor.ClearCommand.ExecuteAsync(null);
+        Assert.True(editor.IsEmpty);
+
+        editor.CloseCommand.Execute(null);
+        Assert.Equal("Vide", manager.Trays.Single(t => t.Tray == 11).Cells[0].Name);
+        manager.ExitCommand.Execute(null);
+        Assert.True(k.Shell.IsHome);
+    }
+}

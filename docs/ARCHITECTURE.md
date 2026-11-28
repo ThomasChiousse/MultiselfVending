@@ -174,6 +174,26 @@ Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and ch
   - **A unit that fell but wasn't collected in time is charged.** Otherwise a customer could leave dispensed items in the hatch on purpose and get them for free.
   - **The most expensive share is refunded first.** When a product is both alone and inside a menu and one unit fails, the customer gets the higher of the two shares back.
 
+### Manager screen
+- **Access:** opening a machine door (JSD op 201, which the JSD sends unprompted) opens the manager screen on that machine. The door key is the credential.
+- **Never during a sale:** if a customer is paying or products are falling, it opens as soon as that sale is over, provided the door is still open.
+- **Layout:** one machine at a time (‹ › to switch). Trays run 18 (top) to 11 (bottom), channels left to right. The colour shows each channel's state:
+  - red: an expired unit in front;
+  - orange: a date is close;
+  - dark grey: blocked;
+  - light grey: empty.
+
+  The door state and temperature (current, setpoint, apply when the door is closed) are shown at the top.
+- **Channel editor:**
+  - content from front to back;
+  - quantity and best-before date per batch;
+  - add a product behind, with an A–Z picker;
+  - empty or unblock the channel;
+  - dispense one unit to test.
+
+  Every change is saved immediately with a stock movement (refill, correction, or ejection for test dispenses), so test dispenses never count as sales.
+- **Auto-exit:** the screen closes after 4 minutes without a touch (`ManagerInactivitySeconds`). A forgotten manager screen used to let customers dispense for free.
+
 ### Remote commands
 - **Commands:** eject from a channel, dispense coins, reload the catalogue, restart, light on/off.
 - **Delivery:** the API queues them and pushes them over SignalR.
