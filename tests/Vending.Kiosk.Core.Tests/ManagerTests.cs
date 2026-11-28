@@ -184,3 +184,29 @@ public class ManagerTests
         Assert.Equal(3, editor.Batches.Count);
     }
 }
+
+public class TemperatureHistoryTests
+{
+    [Fact]
+    public async Task Temperatures_are_recorded_every_10_minutes()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero));
+        await using var k = await Kiosk.StartAsync(clock);
+        var contexts = k.Services.GetRequiredService<IDbContextFactory<VendingDbContext>>();
+
+        clock.Advance(TimeSpan.FromMinutes(9));
+        await using (var db = await contexts.CreateDbContextAsync()) Assert.Empty(db.TemperatureReadings);
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await Kiosk.Until(() => { using var db = contexts.CreateDbContext(); return db.TemperatureReadings.Any(); });
+        clock.Advance(TimeSpan.FromMinutes(10));
+        await Kiosk.Until(() => { using var db = contexts.CreateDbContext(); return db.TemperatureReadings.Count() == 2; });
+
+        await using var check = await contexts.CreateDbContextAsync();
+        var row = await check.TemperatureReadings.FirstAsync();
+        Assert.Equal(0, row.Machine);
+        Assert.Equal(4.5m, row.Temperature);
+        Assert.Equal(4m, row.Setpoint);
+        Assert.False(row.Synced);
+    }
+}

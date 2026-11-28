@@ -23,6 +23,7 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
     private readonly ILogger _logger = services.GetService<ILogger<KioskStartup>>() ?? (ILogger)NullLogger.Instance;
     private readonly CancellationTokenSource _stop = new();
     private Task? _visionPump;
+    private TemperatureRecorder? _temperatures;
 
     public async Task<KioskContext> StartAsync(CancellationToken cancellationToken = default)
     {
@@ -72,6 +73,12 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         };
         context.Admin = new StockAdministration(services.GetRequiredService<InventoryStore>(),
             services.GetRequiredService<Hardware.Abstractions.Dispensing.IDispenser>(), context);
+
+        if (machines is not null && options.Monitoring.TemperatureLogMinutes > 0)
+            _temperatures = new TemperatureRecorder(machines, contexts, clock, TimeSpan.FromMinutes(options.Monitoring.TemperatureLogMinutes),
+                services.GetService<ILogger<TemperatureRecorder>>());
+
+        context.Log?.Started(catalog.Products.Count, inventory.Channels.Count, recovered.Count);
         return context;
     }
 
@@ -99,6 +106,7 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
     public async ValueTask DisposeAsync()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
+        _temperatures?.Dispose();
         await _stop.CancelAsync().ConfigureAwait(false);
         if (_visionPump is not null)
         {

@@ -520,3 +520,50 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
+)
+BEGIN
+    CREATE TABLE [TemperatureReadings] (
+        [Id] bigint NOT NULL IDENTITY,
+        [Machine] int NOT NULL,
+        [At] datetimeoffset NOT NULL,
+        [Temperature] decimal(10,2) NULL,
+        [Setpoint] decimal(10,2) NULL,
+        [CoolUnitOn] bit NULL,
+        [DoorOpen] bit NOT NULL,
+        [Synced] bit NOT NULL,
+        CONSTRAINT [PK_TemperatureReadings] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
+)
+BEGIN
+    CREATE INDEX [IX_TemperatureReadings_Machine_At] ON [TemperatureReadings] ([Machine], [At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
+)
+BEGIN
+    CREATE INDEX [IX_TemperatureReadings_Synced] ON [TemperatureReadings] ([Synced]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261128215346_AddTemperatureReadings', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

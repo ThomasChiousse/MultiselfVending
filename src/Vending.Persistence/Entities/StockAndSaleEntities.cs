@@ -102,3 +102,16 @@ public sealed class DispenseAttemptEntity
     public bool ChannelUnusable { get; set; }
     public string? Detail { get; set; }
 }
+
+/// <summary>Machine temperature sampled every few minutes, for the backoffice's monitoring curves.</summary>
+public sealed class TemperatureReadingEntity
+{
+    public long Id { get; set; }
+    public int Machine { get; set; }
+    public DateTimeOffset At { get; set; }
+    public decimal? Temperature { get; set; }
+    public decimal? Setpoint { get; set; }
+    public bool? CoolUnitOn { get; set; }
+    public bool DoorOpen { get; set; }
+    public bool Synced { get; set; }
+}

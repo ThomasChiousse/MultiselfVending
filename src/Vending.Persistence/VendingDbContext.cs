@@ -20,6 +20,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
     public DbSet<StockMovementEntity> StockMovements => Set<StockMovementEntity>();
     public DbSet<SaleEntity> Sales => Set<SaleEntity>();
     public DbSet<DispenseAttemptEntity> DispenseAttempts => Set<DispenseAttemptEntity>();
+    public DbSet<TemperatureReadingEntity> TemperatureReadings => Set<TemperatureReadingEntity>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -156,6 +157,12 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
             e.Property(x => x.Label).HasMaxLength(200);
         });
         b.Entity<SaleUnitEntity>(e => e.ToTable("SaleUnits"));
+        b.Entity<TemperatureReadingEntity>(e =>
+        {
+            e.ToTable("TemperatureReadings");
+            e.HasIndex(x => new { x.Machine, x.At });
+            e.HasIndex(x => x.Synced);
+        });
         b.Entity<DispenseAttemptEntity>(e =>
         {
             e.ToTable("DispenseAttempts");

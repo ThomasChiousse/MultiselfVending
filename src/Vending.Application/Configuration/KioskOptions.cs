@@ -22,6 +22,13 @@ public sealed class KioskOptions
     public HomeScreenOptions HomeScreen { get; init; } = new();
     public StockOptions Stock { get; init; } = new();
     public MediaOptions Media { get; init; } = new();
+    public MonitoringOptions Monitoring { get; init; } = new();
+}
+
+public sealed class MonitoringOptions
+{
+    /// <summary>Interval between two temperature records per machine (backoffice curves). 0 = off.</summary>
+    public int TemperatureLogMinutes { get; init; } = 10;
 }
 
 /// <summary>Where catalogue pictures live on the kiosk (synced from the backoffice; product/category image paths are relative to it).</summary>

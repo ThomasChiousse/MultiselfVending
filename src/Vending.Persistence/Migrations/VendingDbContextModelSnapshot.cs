@@ -584,6 +584,46 @@ namespace Vending.Persistence.Migrations
                     b.ToTable("StockMovements", (string)null);
                 });
 
+            modelBuilder.Entity("Vending.Persistence.Entities.TemperatureReadingEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool?>("CoolUnitOn")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("DoorOpen")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Machine")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Setpoint")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<bool>("Synced")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("Temperature")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Synced");
+
+                    b.HasIndex("Machine", "At");
+
+                    b.ToTable("TemperatureReadings", (string)null);
+                });
+
             modelBuilder.Entity("Vending.Persistence.Entities.VatRateEntity", b =>
                 {
                     b.Property<int>("Id")
