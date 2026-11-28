@@ -19,17 +19,17 @@ public static class DemoData
             new VatRateEntity { Id = 3, Code = "NORMAL", Percent = 20m });
 
         db.Categories.AddRange(
-            Cat(1, "Boissons", "Drinks", 1), Cat(2, "Snacks", "Snacks", 2), Cat(3, "Plats", "Meals", 3), Cat(4, "Desserts", "Desserts", 4));
+            Cat(1, "Boissons", "Drinks", 1, "cannette.png"), Cat(2, "Snacks", "Snacks", 2, "chips.png"), Cat(3, "Plats", "Meals", 3), Cat(4, "Desserts", "Desserts", 4));
         db.SaveChanges();
 
         db.Products.AddRange(
             P(10, 1, "Eau minérale 50 cl", "Still water 50 cl", 1.00m, 1, 0.35m),
-            P(11, 1, "Cola 33 cl", "Cola 33 cl", 1.80m, 1, 0.60m),
-            P(12, 1, "Boisson énergisante 25 cl", "Energy drink 25 cl", 2.50m, 1, 1.10m),
+            P(11, 1, "Cola 33 cl", "Cola 33 cl", 1.80m, 1, 0.60m, image: "cannette.png"),
+            P(12, 1, "Boisson énergisante 25 cl", "Energy drink 25 cl", 2.50m, 1, 1.10m, image: "cannette.png"),
             P(13, 1, "Bière blonde 33 cl", "Lager 33 cl", 2.20m, 3, 0.80m, minAge: 18),
-            P(20, 2, "Chips nature", "Salted crisps", 1.20m, 1, 0.40m),
-            P(21, 2, "Barre chocolatée", "Chocolate bar", 1.10m, 1, 0.45m, flat: 0.20m),
-            P(22, 2, "Cookies", "Cookies", 1.50m, 1, 0.55m, recredit: 0.10m),
+            P(20, 2, "Chips nature", "Salted crisps", 1.20m, 1, 0.40m, image: "chips.png"),
+            P(21, 2, "Barre chocolatée", "Chocolate bar", 1.10m, 1, 0.45m, flat: 0.20m, image: "snickers.png"),
+            P(22, 2, "Tablette de chocolat", "Chocolate tablet", 1.50m, 1, 0.55m, recredit: 0.10m, image: "choco.png"),
             P(30, 3, "Sandwich jambon-beurre", "Ham & butter sandwich", 4.20m, 2, 1.90m, perishable: true, associated: [10, 22]),
             P(31, 3, "Salade César", "Caesar salad", 5.50m, 2, 2.40m, perishable: true, associated: [10]),
             P(32, 3, "Wrap poulet", "Chicken wrap", 4.80m, 2, 2.10m, perishable: true),
@@ -41,18 +41,18 @@ public static class DemoData
         db.GlobalRecommendations.Add(new GlobalRecommendationEntity { ProductId = 22, SortOrder = 0 });
         db.HappyHours.Add(new HappyHourEntity
         {
-            Name = "Goûter", Percent = 20, DaysMask = 0b111_1111, Start = new TimeOnly(15, 0), End = new TimeOnly(17, 0),
+            Id = 1, Name = "Goûter", Percent = 20, DaysMask = 0b111_1111, Start = new TimeOnly(15, 0), End = new TimeOnly(17, 0),
             Products = [new() { ProductId = 21 }, new() { ProductId = 22 }, new() { ProductId = 41 }],
         });
         db.Menus.Add(new MenuEntity
         {
-            Name = T("Formule midi", "Lunch deal"), Description = T("Plat + boisson + dessert au choix", "Main + drink + optional dessert"),
+            Id = 1, Name = T("Formule midi", "Lunch deal"), Description = T("Plat + boisson + dessert au choix", "Main + drink + optional dessert"),
             PriceInclVat = 8.50m,
             Steps =
             [
-                new MenuStepEntity { Name = T("Plat", "Main"), SortOrder = 0, Options = [Opt(30), Opt(31, 0.50m), Opt(32)] },
-                new MenuStepEntity { Name = T("Boisson", "Drink"), SortOrder = 1, Options = [Opt(10), Opt(11), Opt(12, 0.50m)] },
-                new MenuStepEntity { Name = T("Dessert", "Dessert"), SortOrder = 2, MinChoices = 0, MaxChoices = 1, Options = [Opt(40), Opt(41, 0.30m)] },
+                new MenuStepEntity { Id = 1, Name = T("Plat", "Main"), SortOrder = 0, Options = [Opt(30), Opt(31, 0.50m), Opt(32)] },
+                new MenuStepEntity { Id = 2, Name = T("Boisson", "Drink"), SortOrder = 1, Options = [Opt(10), Opt(11), Opt(12, 0.50m)] },
+                new MenuStepEntity { Id = 3, Name = T("Dessert", "Dessert"), SortOrder = 2, MinChoices = 0, MaxChoices = 1, Options = [Opt(40), Opt(41, 0.30m)] },
             ],
         });
 
@@ -70,14 +70,16 @@ public static class DemoData
 
     private static Translations T(string fr, string en) => new() { ["fr"] = fr, ["en"] = en };
 
-    private static CategoryEntity Cat(int id, string fr, string en, int order) => new() { Id = id, Name = T(fr, en), SortOrder = order };
+    private static CategoryEntity Cat(int id, string fr, string en, int order, string? image = null) =>
+        new() { Id = id, Name = T(fr, en), SortOrder = order, ImagePath = image };
 
     private static MenuOptionEntity Opt(int productId, decimal supplement = 0) => new() { ProductId = productId, Supplement = supplement };
 
     private static ProductEntity P(int id, int category, string fr, string en, decimal price, int vat, decimal cost,
         decimal flat = 0, decimal recredit = 0, int? minAge = null, bool perishable = false, bool heavy = false,
-        int? microwave = null, int[]? associated = null) => new()
+        int? microwave = null, int[]? associated = null, string? image = null) => new()
     {
+        ImagePaths = image is null ? [] : [image],
         Id = id, CategoryId = category, Name = T(fr, en), SalePriceInclVat = price, VatRateId = vat, PurchasePriceExclVat = cost,
         DiscountKind = flat > 0 ? DiscountKindEntity.Flat : DiscountKindEntity.None, DiscountValue = flat,
         RecreditAmount = recredit, MinimumAge = minAge, IsPerishable = perishable, IsHeavyOrFragile = heavy, MicrowaveSeconds = microwave,

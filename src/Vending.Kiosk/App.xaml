@@ -6,24 +6,28 @@
              xmlns:v="clr-namespace:Vending.Kiosk.Views"
              ShutdownMode="OnMainWindowClose">
   <Application.Resources>
-    <!-- Palette: primary from the current skin colour (#005A90). -->
-    <Color x:Key="PrimaryColor">#FF005A90</Color>
-    <SolidColorBrush x:Key="Primary" Color="{StaticResource PrimaryColor}" />
-    <SolidColorBrush x:Key="PrimaryDark" Color="#FF003F66" />
-    <SolidColorBrush x:Key="Accent" Color="#FFF28C28" />
-    <SolidColorBrush x:Key="Background" Color="#FFF3F5F8" />
-    <SolidColorBrush x:Key="Surface" Color="White" />
-    <SolidColorBrush x:Key="Text" Color="#FF1F2933" />
-    <SolidColorBrush x:Key="TextMuted" Color="#FF6B7785" />
-    <SolidColorBrush x:Key="Success" Color="#FF2E8B57" />
-    <SolidColorBrush x:Key="Danger" Color="#FFC0392B" />
-    <SolidColorBrush x:Key="Disabled" Color="#FFD5DAE0" />
+    <!-- Multiself palette (C1–C4 of the previous skin) and font. -->
+    <FontFamily x:Key="Montserrat">pack://application:,,,/Assets/Fonts/#Montserrat</FontFamily>
+    <Color x:Key="C1Color">#FF87ABCC</Color>
+    <Color x:Key="C4Color">#FF4E4E4E</Color>
+    <SolidColorBrush x:Key="C1" Color="{StaticResource C1Color}" />
+    <SolidColorBrush x:Key="C1Dark" Color="#FF6F93B4" />
+    <SolidColorBrush x:Key="C2" Color="#FFE7E7EE" />
+    <SolidColorBrush x:Key="C3" Color="White" />
+    <SolidColorBrush x:Key="C4" Color="{StaticResource C4Color}" />
+    <SolidColorBrush x:Key="Text" Color="#FF333333" />
+    <SolidColorBrush x:Key="Muted" Color="#FF666666" />
+    <SolidColorBrush x:Key="Promo" Color="#FFFF9800" />
+    <SolidColorBrush x:Key="Danger" Color="#FFD32F2F" />
+    <SolidColorBrush x:Key="Success" Color="#FF5DB86F" />
+    <DropShadowEffect x:Key="Shadow" ShadowDepth="3" BlurRadius="8" Opacity="0.2" Color="{StaticResource C4Color}" />
 
     <BooleanToVisibilityConverter x:Key="BoolToVisible" />
     <c:NullToCollapsedConverter x:Key="NullToCollapsed" />
     <c:EqualsToVisibleConverter x:Key="EqualsToVisible" />
     <c:InverseBoolToVisibleConverter x:Key="FalseToVisible" />
     <c:InverseBoolConverter x:Key="InverseBool" />
+    <c:MediaImageConverter x:Key="Media" />
 
     <!-- Only wrapping here: an app-wide TextBlock style also reaches the text inside buttons, so font and colour
          are inherited from the main window instead (TextElement.* on its root). -->
@@ -31,95 +35,126 @@
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <!-- Big touch button: at least 110 px high. -->
-    <Style x:Key="TouchButton" TargetType="Button">
-      <Setter Property="Background" Value="{StaticResource Primary}" />
+    <!-- Buttons: filled blue, white with shadow ("Se connecter"), blue outline ("Créer un compte"). -->
+    <Style x:Key="PrimaryButton" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource C1}" />
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontSize" Value="38" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="MinHeight" Value="110" />
-      <Setter Property="Padding" Value="40,10" />
+      <Setter Property="BorderBrush" Value="{StaticResource C1}" />
+      <Setter Property="BorderThickness" Value="3" />
+      <Setter Property="FontFamily" Value="{StaticResource Montserrat}" />
+      <Setter Property="FontWeight" Value="ExtraBold" />
+      <Setter Property="FontSize" Value="28" />
+      <Setter Property="MinHeight" Value="80" />
+      <Setter Property="Padding" Value="36,8" />
       <Setter Property="Margin" Value="10" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="24" Padding="{TemplateBinding Padding}">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                    Effect="{StaticResource Shadow}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.8" /></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Disabled}" /></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.75" /></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4" /></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
-    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource TouchButton}">
-      <Setter Property="Background" Value="{StaticResource Surface}" />
-      <Setter Property="Foreground" Value="{StaticResource Primary}" />
+    <Style x:Key="WhiteButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="White" />
+      <Setter Property="Foreground" Value="{StaticResource C1}" />
     </Style>
-    <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource TouchButton}">
-      <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource C1}" />
     </Style>
-    <Style x:Key="RoundButton" TargetType="Button" BasedOn="{StaticResource TouchButton}">
-      <Setter Property="MinHeight" Value="80" />
-      <Setter Property="Width" Value="80" />
+    <Style x:Key="SquareButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+      <Setter Property="MinHeight" Value="56" />
+      <Setter Property="Width" Value="56" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="FontSize" Value="44" />
+      <Setter Property="Margin" Value="4" />
+      <Setter Property="FontSize" Value="32" />
     </Style>
     <Style x:Key="Card" TargetType="Border">
-      <Setter Property="Background" Value="{StaticResource Surface}" />
-      <Setter Property="CornerRadius" Value="24" />
-      <Setter Property="Padding" Value="24" />
-      <Setter Property="Margin" Value="12" />
-      <Setter Property="Effect">
-        <Setter.Value><DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.12" /></Setter.Value>
-      </Setter>
+      <Setter Property="Background" Value="{StaticResource C3}" />
+      <Setter Property="BorderBrush" Value="{StaticResource C2}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Padding" Value="30" />
+      <Setter Property="Effect" Value="{StaticResource Shadow}" />
+    </Style>
+    <Style x:Key="Title" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="Black" />
+      <Setter Property="FontSize" Value="40" />
+      <Setter Property="Foreground" Value="{StaticResource C4}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="PricePill" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource C1}" />
+      <Setter Property="CornerRadius" Value="0,5,5,0" />
+      <Setter Property="Padding" Value="10,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
 
-    <!-- Product tile, shared by the catalogue and the recommendations popup. -->
+    <!-- Product card, as in the previous kiosk: name / picture with price tag / footer (220×300). Tap anywhere adds it. -->
     <DataTemplate x:Key="ProductTile" DataType="{x:Type vm:ProductTileViewModel}">
-      <Button Command="{Binding AddCommand}" Width="250" Height="330" Margin="10" Cursor="Hand">
+      <Button Command="{Binding AddCommand}" Width="220" Height="300" Margin="12" Cursor="Hand">
         <Button.Template>
           <ControlTemplate TargetType="Button">
-            <Border Style="{StaticResource Card}" Margin="0" Padding="16">
+            <Border Background="{StaticResource C3}" CornerRadius="15" BorderBrush="{StaticResource C2}" BorderThickness="1"
+                    Effect="{StaticResource Shadow}">
               <Grid>
                 <Grid.RowDefinitions>
-                  <RowDefinition Height="150" />
-                  <RowDefinition Height="*" />
-                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="65" />
+                  <RowDefinition Height="165" />
+                  <RowDefinition Height="70" />
                 </Grid.RowDefinitions>
-                <Border CornerRadius="16" Background="{StaticResource Background}">
-                  <Grid>
-                    <TextBlock Text="{Binding Initials}" FontSize="64" FontWeight="Bold" Foreground="{StaticResource Primary}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <Image Source="{Binding ImagePath, TargetNullValue={x:Null}}" Stretch="Uniform" />
-                  </Grid>
-                </Border>
-                <TextBlock Grid.Row="1" Text="{Binding Name}" FontSize="26" FontWeight="SemiBold" Margin="0,10,0,0" MaxHeight="72" TextTrimming="CharacterEllipsis" />
-                <StackPanel Grid.Row="2" Orientation="Horizontal">
-                  <TextBlock Text="{Binding PriceText}" FontSize="32" FontWeight="Bold" Foreground="{StaticResource Primary}" />
-                  <TextBlock Text="{Binding RegularPriceText}" FontSize="22" Foreground="{StaticResource TextMuted}" TextDecorations="Strikethrough"
-                             Margin="12,0,0,4" VerticalAlignment="Bottom" Visibility="{Binding RegularPriceText, Converter={StaticResource NullToCollapsed}}" />
-                </StackPanel>
-                <StackPanel Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top">
-                  <Border Background="{StaticResource Accent}" CornerRadius="10" Padding="10,2" Margin="4"
-                          Visibility="{Binding Badge, Converter={StaticResource NullToCollapsed}}">
-                    <TextBlock Text="{Binding Badge}" FontSize="20" Foreground="White" FontWeight="SemiBold" />
-                  </Border>
-                  <Border Background="{StaticResource Danger}" CornerRadius="10" Padding="10,2" Margin="4"
-                          Visibility="{Binding AgeBadge, Converter={StaticResource NullToCollapsed}}">
-                    <TextBlock Text="{Binding AgeBadge}" FontSize="20" Foreground="White" FontWeight="SemiBold" />
-                  </Border>
-                </StackPanel>
-                <Border Grid.RowSpan="3" Background="#BBFFFFFF" CornerRadius="16"
-                        Visibility="{Binding IsAvailable, Converter={StaticResource FalseToVisible}}">
-                  <TextBlock Text="{Binding AvailabilityText}" FontSize="34" FontWeight="Bold" Foreground="{StaticResource Danger}"
+
+                <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="18" Foreground="{StaticResource Text}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="10,5"
+                           TextTrimming="CharacterEllipsis" MaxHeight="52" />
+
+                <Grid Grid.Row="1" ClipToBounds="True">
+                  <TextBlock Text="{Binding Initials}" FontSize="64" FontWeight="Black" Foreground="{StaticResource C2}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Image Source="{Binding ImagePath, Converter={StaticResource Media}}" Stretch="Uniform" Margin="20,10" />
+                  <Border Style="{StaticResource PricePill}" Margin="0,15,0,0" MinWidth="60">
+                    <TextBlock Text="{Binding PriceText}" Foreground="White" FontWeight="Bold" FontSize="18" />
+                  </Border>
+                  <Border Style="{StaticResource PricePill}" Background="{StaticResource C2}" Margin="0,52,0,0"
+                          Visibility="{Binding RegularPriceText, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding RegularPriceText}" Foreground="{StaticResource C4}" FontSize="15" TextDecorations="Strikethrough" />
+                  </Border>
+                  <Border Background="{StaticResource Promo}" CornerRadius="5,0,0,5" Padding="10,2" Margin="0,15,0,0"
+                          HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding Badge, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding Badge}" Foreground="White" FontWeight="Bold" FontSize="15" />
+                  </Border>
+                </Grid>
+
+                <Grid Grid.Row="2" Margin="16,5">
+                  <Image Source="/Assets/Images/clicktounlock.png" Width="50" Height="50" HorizontalAlignment="Left"
+                         Visibility="{Binding AgeBadge, Converter={StaticResource NullToCollapsed}}" />
+                  <Image Source="/Assets/Images/addtocart.png" Width="42" Height="42" HorizontalAlignment="Right"
+                         Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisible}}" />
+                </Grid>
+
+                <Border Grid.RowSpan="3" Background="#CCFFFFFF" CornerRadius="15"
+                        Visibility="{Binding IsAvailable, Converter={StaticResource FalseToVisible}}">
+                  <Border Background="{StaticResource C4}" CornerRadius="6" Padding="16,6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding AvailabilityText}" FontSize="22" FontWeight="ExtraBold" Foreground="White" />
+                  </Border>
                 </Border>
               </Grid>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.8" /></Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Button.Template>
       </Button>

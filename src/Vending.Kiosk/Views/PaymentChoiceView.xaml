@@ -1,16 +1,52 @@
 <UserControl x:Class="Vending.Kiosk.Views.PaymentChoiceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Grid Margin="60">
-    <StackPanel VerticalAlignment="Center">
-      <TextBlock Text="{Binding L[Payment.Title]}" FontSize="56" FontWeight="Bold" TextAlignment="Center" />
-      <TextBlock Text="{Binding TotalText}" FontSize="90" FontWeight="Bold" Foreground="{StaticResource Primary}" TextAlignment="Center" Margin="0,30,0,60" />
-      <Button Style="{StaticResource TouchButton}" MinHeight="220" FontSize="52" Content="{Binding L[Payment.Card]}" Command="{Binding PayByCardCommand}"
-              Visibility="{Binding CardAvailable, Converter={StaticResource BoolToVisible}}" />
-      <Button Style="{StaticResource TouchButton}" MinHeight="220" FontSize="52" Content="{Binding L[Payment.Cash]}" Command="{Binding PayByCashCommand}"
-              Visibility="{Binding CashAvailable, Converter={StaticResource BoolToVisible}}" />
+  <UserControl.Resources>
+    <!-- Big grey tile with an icon, blue frame when pressed. -->
+    <Style x:Key="PaymentTile" TargetType="Button">
+      <Setter Property="Width" Value="420" />
+      <Setter Property="Height" Value="340" />
+      <Setter Property="Margin" Value="20" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{StaticResource C2}" CornerRadius="15" BorderThickness="4" BorderBrush="{StaticResource C2}"
+                    Effect="{StaticResource Shadow}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource C1}" /></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <Grid Margin="60,80,60,60">
+    <StackPanel>
+      <TextBlock Text="{Binding L[Payment.Title]}" Style="{StaticResource Title}" TextAlignment="Center" />
+      <Border Background="{StaticResource C1}" CornerRadius="10" Padding="50,16" HorizontalAlignment="Center" Margin="0,40,0,50">
+        <TextBlock Text="{Binding TotalText}" FontSize="72" FontWeight="Black" Foreground="White" />
+      </Border>
+      <WrapPanel HorizontalAlignment="Center">
+        <Button Style="{StaticResource PaymentTile}" Command="{Binding PayByCardCommand}"
+                Visibility="{Binding CardAvailable, Converter={StaticResource BoolToVisible}}">
+          <StackPanel>
+            <Image Source="/Assets/Images/paiementcb.png" Width="150" Height="153" />
+            <TextBlock Text="{Binding L[Payment.Card]}" FontSize="30" FontWeight="ExtraBold" Foreground="{StaticResource C4}" HorizontalAlignment="Center" Margin="0,24,0,0" />
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource PaymentTile}" Command="{Binding PayByCashCommand}"
+                Visibility="{Binding CashAvailable, Converter={StaticResource BoolToVisible}}">
+          <StackPanel>
+            <Image Source="/Assets/Images/paiementesp.png" Width="190" Height="140" />
+            <TextBlock Text="{Binding L[Payment.Cash]}" FontSize="30" FontWeight="ExtraBold" Foreground="{StaticResource C4}" HorizontalAlignment="Center" Margin="0,37,0,0" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
     </StackPanel>
-    <Button Style="{StaticResource SecondaryButton}" Content="{Binding L[Common.Back]}" Command="{Binding BackCommand}"
-            VerticalAlignment="Bottom" HorizontalAlignment="Left" />
+    <Button Style="{StaticResource OutlineButton}" Content="{Binding L[Common.Back]}" Command="{Binding BackCommand}"
+            VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="0" />
   </Grid>
 </UserControl>

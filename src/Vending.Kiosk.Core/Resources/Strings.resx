@@ -58,4 +58,9 @@
   <data name="Thanks.CaptureProblem" xml:space="preserve"><value>Votre paiement n'a pas pu être finalisé. L'exploitant a été prévenu.</value></data>
   <data name="Thanks.NewOrder" xml:space="preserve"><value>Nouvelle commande</value></data>
   <data name="Maintenance.Busy" xml:space="preserve"><value>Opération de maintenance en cours…</value></data>
+  <data name="Home.TouchLines" xml:space="preserve"><value>TOUCHER L'ÉCRAN
+POUR
+COMMANDER</value></data>
+  <data name="Catalog.Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Sale.Total" xml:space="preserve"><value>Montant à payer</value></data>
 </root>

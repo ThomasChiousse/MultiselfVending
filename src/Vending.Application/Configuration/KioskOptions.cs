@@ -21,6 +21,13 @@ public sealed class KioskOptions
     public LocalizationOptions Localization { get; init; } = new();
     public HomeScreenOptions HomeScreen { get; init; } = new();
     public StockOptions Stock { get; init; } = new();
+    public MediaOptions Media { get; init; } = new();
+}
+
+/// <summary>Where catalogue pictures live on the kiosk (synced from the backoffice; product/category image paths are relative to it).</summary>
+public sealed class MediaOptions
+{
+    public string ImageFolder { get; init; } = "media/images";
 }
 
 /// <summary>"Database" section: local SQL Server in production, SQLite file for demo/simulator mode.</summary>
@@ -40,6 +47,8 @@ public sealed class ShopOptions
     public string PaymentModuleId { get; init; } = "";
     public string Name { get; init; } = "";
     public string ApiBaseUrl { get; init; } = "";
+    /// <summary>Operator logo shown top-left (200×70), relative to the kiosk folder. Empty = placeholder.</summary>
+    public string LogoPath { get; init; } = "media/shop-logo.png";
 }
 
 /// <summary>On/off switches. A disabled feature's services are not even registered.</summary>

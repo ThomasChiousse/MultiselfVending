@@ -12,6 +12,11 @@
     <ProjectReference Include="..\Vending.Kiosk.Core\Vending.Kiosk.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- UI artwork and the Montserrat font (SIL OFL, see Assets/Fonts/OFL.txt) are compiled into the exe. -->
+    <Resource Include="Assets\Images\*.png" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <!-- Catalogue pictures and the operator logo live next to the exe (synced from the backoffice later). -->
+    <None Update="media\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Vendor native DLLs placed in lib/ are copied next to the exe. -->
     <None Include="..\..\lib\SiUSBXp.dll" Condition="Exists('..\..\lib\SiUSBXp.dll')" Link="SiUSBXp.dll" CopyToOutputDirectory="PreserveNewest" />

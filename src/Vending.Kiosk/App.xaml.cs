@@ -35,6 +35,7 @@ public partial class App : System.Windows.Application
 
             var context = await _host.Services.GetRequiredService<KioskStartup>().StartAsync();
             var options = context.Options;
+            Converters.MediaImageConverter.ImageFolder = Path.Combine(AppContext.BaseDirectory, options.Media.ImageFolder);
             var videoFolder = Path.Combine(AppContext.BaseDirectory, options.HomeScreen.VideoFolder);
             var videos = Directory.Exists(videoFolder)
                 ? Directory.GetFiles(videoFolder).Where(f => f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".wmv", StringComparison.OrdinalIgnoreCase)).Order().ToList()

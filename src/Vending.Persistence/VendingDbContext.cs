@@ -28,6 +28,11 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         configurationBuilder.Properties<decimal>().HavePrecision(10, 2);
     }
 
+    /// <remarks>
+    /// Catalogue ids (VAT rates, categories, products, happy hours, menus, menu steps) are assigned by the central
+    /// backoffice and copied as-is to every kiosk, so they are not generated locally. Local data (channels, stock,
+    /// sales, attempts) uses generated ids.
+    /// </remarks>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -36,6 +41,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         b.Entity<VatRateEntity>(e =>
         {
             e.ToTable("VatRates");
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Code).HasMaxLength(20);
             e.HasIndex(x => x.Code).IsUnique();
         });
@@ -43,6 +49,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         b.Entity<CategoryEntity>(e =>
         {
             e.ToTable("Categories");
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasConversion(TranslationsConverter, TranslationsComparer).IsRequired();
             e.Property(x => x.ImagePath).HasMaxLength(400);
             e.HasOne<CategoryEntity>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
@@ -51,6 +58,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         b.Entity<ProductEntity>(e =>
         {
             e.ToTable("Products");
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasConversion(TranslationsConverter, TranslationsComparer).IsRequired();
             e.Property(x => x.Description).HasConversion(NullableTranslationsConverter, NullableTranslationsComparer);
             e.Property(x => x.ImagePaths).HasConversion(StringListConverter, StringListComparer);
@@ -78,6 +86,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         b.Entity<HappyHourEntity>(e =>
         {
             e.ToTable("HappyHours");
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasMaxLength(100);
             e.HasMany(x => x.Products).WithOne().HasForeignKey(p => p.HappyHourId);
         });
@@ -91,6 +100,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         b.Entity<MenuEntity>(e =>
         {
             e.ToTable("Menus");
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasConversion(TranslationsConverter, TranslationsComparer).IsRequired();
             e.Property(x => x.Description).HasConversion(NullableTranslationsConverter, NullableTranslationsComparer);
             e.HasMany(x => x.Steps).WithOne().HasForeignKey(s => s.MenuId);
@@ -98,6 +108,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         b.Entity<MenuStepEntity>(e =>
         {
             e.ToTable("MenuSteps");
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasConversion(TranslationsConverter, TranslationsComparer).IsRequired();
             e.HasMany(x => x.Options).WithOne().HasForeignKey(o => o.MenuStepId);
         });

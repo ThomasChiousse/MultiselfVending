@@ -5,7 +5,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Vending.Kiosk.Core.Localization;
 
-public sealed record Language(string Culture, string NativeName);
+public sealed record Language(string Culture, string NativeName)
+{
+    /// <summary>"FR", "EN"... for compact language buttons.</summary>
+    public string Code => CultureInfo.GetCultureInfo(Culture).TwoLetterISOLanguageName.ToUpperInvariant();
+}
 
 /// <summary>
 /// Interface texts from Resources/Strings*.resx (French is the neutral file; adding a language = adding

@@ -30,6 +30,33 @@ dotnet run --project src/Vending.Kiosk -- --simulator
 
 Without `--simulator`, `appsettings.json` is used: SQL Server, real JSD, Ingenico and so on. Put machine-specific values in `appsettings.local.json`, which overrides it.
 
+## Use your own SQL Server
+
+Create `appsettings.local.json` next to `Vending.Kiosk.exe`. It's git-ignored, so the password never reaches the repository:
+
+```json
+{
+  "Database": {
+    "Provider": "SqlServer",
+    "ConnectionString": "Server=MYSERVER\\SQLEXPRESS;Database=MultiselfVending;User Id=vending;Password=…;TrustServerCertificate=True",
+    "SeedDemoData": true
+  }
+}
+```
+
+On start-up the kiosk creates the database if it doesn't exist and applies the migrations. With `SeedDemoData` it also fills an empty database with the demo catalogue.
+
+This file is read last, so it also works together with `--simulator`: real database, simulated devices.
+
+The database login needs permission to create the database the first time, for example `dbcreator`; afterwards `db_owner` on that database is enough. To create the schema yourself instead, run [`db/create-or-update-database.sql`](db/create-or-update-database.sql), which is idempotent.
+
+## Pictures
+
+- **Product and category pictures:** go in `media/images` next to the exe. The catalogue stores just the file name (`chips.png`).
+- **Shop logo:** is `media/shop-logo.png`, shown 200×70 top-left.
+- **Later:** the backoffice will upload them and kiosks will download them.
+- **Artwork and font:** the interface artwork is in `src/Vending.Kiosk/Assets`. The font is Montserrat (SIL Open Font License, `Assets/Fonts/OFL.txt`).
+
 ## Vendor DLLs
 
 Copy these into `lib/` (git-ignored) to build the real device drivers. Without them, everything else still builds.

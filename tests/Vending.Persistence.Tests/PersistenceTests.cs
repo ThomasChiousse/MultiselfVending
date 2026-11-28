@@ -34,7 +34,7 @@ public sealed class PersistenceTests : IDisposable
         db.Menus.Add(new MenuEntity
         {
             Id = 1, Name = new Translations { ["fr"] = "Formule" }, PriceInclVat = 3.00m,
-            Steps = [new MenuStepEntity { Name = new Translations { ["fr"] = "Boisson" }, Options =
+            Steps = [new MenuStepEntity { Id = 1, Name = new Translations { ["fr"] = "Boisson" }, Options =
                 [new MenuOptionEntity { ProductId = 10 }, new MenuOptionEntity { ProductId = 11, Supplement = 0.50m }] }],
         });
         db.HappyHours.Add(new HappyHourEntity

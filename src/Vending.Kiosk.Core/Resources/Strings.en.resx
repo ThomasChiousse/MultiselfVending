@@ -58,4 +58,9 @@
   <data name="Thanks.CaptureProblem" xml:space="preserve"><value>Your payment could not be finalised. The operator has been notified.</value></data>
   <data name="Thanks.NewOrder" xml:space="preserve"><value>New order</value></data>
   <data name="Maintenance.Busy" xml:space="preserve"><value>Maintenance in progress…</value></data>
+  <data name="Home.TouchLines" xml:space="preserve"><value>TOUCH THE SCREEN
+TO
+ORDER</value></data>
+  <data name="Catalog.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Sale.Total" xml:space="preserve"><value>Amount to pay</value></data>
 </root>

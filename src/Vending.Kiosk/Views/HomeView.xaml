@@ -1,19 +1,35 @@
 <UserControl x:Class="Vending.Kiosk.Views.HomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Grid Background="{StaticResource PrimaryDark}">
-    <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Stop" Stretch="UniformToFill"
-                  IsMuted="True" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed" />
-    <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,160">
-      <Border Background="#CC003F66" CornerRadius="30" Padding="50,30" HorizontalAlignment="Center">
-        <StackPanel>
-          <TextBlock Text="{Binding L[Home.Title]}" Foreground="White" FontSize="80" FontWeight="Bold" HorizontalAlignment="Center" />
-          <TextBlock Text="{Binding L[Home.Touch]}" Foreground="White" FontSize="40" HorizontalAlignment="Center" Margin="0,16,0,0" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
-    <!-- The whole screen is the start button. -->
-    <Button Command="{Binding StartCommand}" Background="Transparent" BorderThickness="0" Cursor="Hand">
+  <!-- Same composition as the previous kiosk: blue area with drawings (or videos), grey band "toucher l'écran", hand. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="530" />
+      <RowDefinition Height="243" />
+      <RowDefinition Height="787" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid Grid.RowSpan="3" Background="{StaticResource C1}">
+      <Image x:Name="Drawings" Source="/Assets/Images/icones_accueil.png" Stretch="Fill" />
+      <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Stop" Stretch="UniformToFill"
+                    IsMuted="True" Visibility="Collapsed" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed" />
+    </Grid>
+
+    <Border Grid.Row="1" Background="{StaticResource C2}">
+      <TextBlock Text="{Binding L[Home.TouchLines]}" FontWeight="Black" FontSize="52" Foreground="{StaticResource C4}"
+                 TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" LineHeight="60" />
+    </Border>
+
+    <Image Grid.Row="2" Source="/Assets/Images/main.png" Width="240" Height="242" VerticalAlignment="Top" Margin="0,25,0,0" />
+
+    <Border Grid.Row="3" Background="{StaticResource C2}">
+      <TextBlock Text="{Binding ShopName}" FontWeight="ExtraBold" FontSize="30" Foreground="{StaticResource C1}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+
+    <!-- The whole screen starts an order. -->
+    <Button Grid.RowSpan="4" Command="{Binding StartCommand}" Cursor="Hand">
       <Button.Template>
         <ControlTemplate TargetType="Button"><Border Background="Transparent" /></ControlTemplate>
       </Button.Template>

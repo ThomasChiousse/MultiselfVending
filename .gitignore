@@ -6,6 +6,9 @@ TestResults/
 # Vendor documentation and firmware are restricted (Jofemar) — never commit them.
 vendor-docs/
 *.mne
+# Per-machine settings (may hold connection strings with passwords)
+appsettings.local.json
 appsettings.*.local.json
+*.db
 # Vendor binaries (Ingenico Bleutec.CB.dll, MEI "CF7000 API.dll", SiUSBXp.dll) — copied in locally, never committed.
 lib/

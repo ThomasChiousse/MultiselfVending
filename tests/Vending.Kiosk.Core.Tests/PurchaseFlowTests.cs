@@ -23,8 +23,8 @@ public class PurchaseFlowTests
         Assert.Equal("1,00 €", k.Catalog.Cart.TotalText.Replace(' ', ' ').Replace(' ', ' '));
 
         k.Catalog.CheckoutCommand.Execute(null);
-        var reco = Assert.IsType<RecommendationsViewModel>(k.Shell.Overlay);   // cookies: global recommendation
-        Assert.Contains(reco.Items, i => i.Name == "Cookies");
+        var reco = Assert.IsType<RecommendationsViewModel>(k.Shell.Overlay);   // chocolate tablet: global recommendation
+        Assert.Contains(reco.Items, i => i.Name == "Tablette de chocolat");
         reco.ContinueCommand.Execute(null);
 
         var choice = Assert.IsType<PaymentChoiceViewModel>(k.Shell.Current);
