@@ -33,8 +33,16 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
 
         await using (var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false))
         {
-            if (db.Database.IsSqlite()) await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
-            else await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            if (db.Database.IsSqlite())
+            {
+                await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                DatabaseGuard.CheckSqlServerTarget(database.ConnectionString);
+                await DatabaseGuard.CheckSchemaOwnershipAsync(db, cancellationToken).ConfigureAwait(false);
+                await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            }
             if (database.SeedDemoData) DemoData.Seed(db, DateOnly.FromDateTime(clock.GetLocalNow().DateTime));
         }
 
