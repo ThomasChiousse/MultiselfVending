@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Vendor DLL (not in git). Drop it in lib/ at the repository root to build the real driver. -->
+    <BleutecCbDll>$(MSBuildThisFileDirectory)..\..\lib\Bleutec.CB.dll</BleutecCbDll>
+    <HasBleutecCb Condition="Exists('$(BleutecCbDll)')">true</HasBleutecCb>
+    <DefineConstants Condition="'$(HasBleutecCb)' == 'true'">$(DefineConstants);HAS_BLEUTEC_CB</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vending.Hardware.Abstractions\Vending.Hardware.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HasBleutecCb)' == 'true'">
+    <Reference Include="Bleutec.CB" HintPath="$(BleutecCbDll)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HasBleutecCb)' != 'true'">
+    <Compile Remove="Bleutec\**" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- MEI's .NET 2.0 API, which P/Invokes the 32-bit Silicon Labs SiUSBXp.dll: the kiosk process must run as x86. -->
+    <Cf7000Dll>$(MSBuildThisFileDirectory)..\..\lib\CF7000 API.dll</Cf7000Dll>
+    <HasCf7000 Condition="Exists('$(Cf7000Dll)')">true</HasCf7000>
+    <DefineConstants Condition="'$(HasCf7000)' == 'true'">$(DefineConstants);HAS_CF7000</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vending.Hardware.Abstractions\Vending.Hardware.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HasCf7000)' == 'true'">
+    <Reference Include="CF7000 API" HintPath="$(Cf7000Dll)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HasCf7000)' != 'true'">
+    <Compile Remove="Mei\**" />
+  </ItemGroup>
+</Project>

@@ -1,9 +1,8 @@
 using System.IO.Ports;
-using Vending.Hardware.Abstractions.Transport;
 
-namespace Vending.Hardware.Jofemar.Transport;
+namespace Vending.Hardware.Abstractions.Transport;
 
-/// <summary>RS232 transport. J-Connect: 9600 baud, 8 data bits, no parity, 1 stop bit.</summary>
+/// <summary>Serial port transport (8N1, no handshake). J-Connect uses 9600 baud, the Pico 115200.</summary>
 public sealed class SerialPortTransport(string portName, int baudRate = 9600) : IByteTransport
 {
     private readonly SerialPort _port = new(portName, baudRate, Parity.None, 8, StopBits.One) { Handshake = Handshake.None };

@@ -7,3 +7,5 @@ TestResults/
 vendor-docs/
 *.mne
 appsettings.*.local.json
+# Vendor binaries (Ingenico Bleutec.CB.dll, MEI "CF7000 API.dll", SiUSBXp.dll) — copied in locally, never committed.
+lib/

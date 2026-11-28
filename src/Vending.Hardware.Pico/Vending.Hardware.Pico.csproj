@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Vending.Hardware.Abstractions\Vending.Hardware.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="firmware\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -40,14 +40,16 @@ Kiosk software for automatic shops built on Jofemar Vision ES-Plus V8 machines, 
 ```
 src/
   Vending.Domain                 business rules only, no I/O                         ✅
-  Vending.Hardware.Abstractions  device interfaces + IByteTransport                  🟡 transport only
+  Vending.Hardware.Abstractions  device interfaces, serial transport                 ✅
   Vending.Hardware.Jofemar       J-Connect RS232 link + Vision 402 client            ✅
-  Vending.Hardware.Payment.*     Ingenico (vendor DLL), PAX IM30 (MPAv6 TCP bridge)  ⏳
-  Vending.Hardware.CoinChanger   MEI CF7000 over USB driver                          ⏳
-  Vending.Hardware.Pico          microwave + laundry GPIO (line protocol, 115200)    ⏳
+  Vending.Hardware.Payment.Pax   PAX IM30 through the MPAv6 TCP bridge                ✅
+  Vending.Hardware.Payment.Ingenico  Ingenico through the vendor DLL (lib/)           🟡 adapter tested, DLL shim to compile on Windows
+  Vending.Hardware.CoinChanger.Cf7000  MEI CF7000 through MEI's USB API (lib/)        🟡 compiled against the DLL, untested on hardware
+  Vending.Hardware.Pico          Pico 2 GPIO client + firmware v2 (firmware/main.py)  ✅
   Vending.Hardware.AgeCheck      ICU Lite (REST on LAN), Multi24sur7 QR              ⏳
+  Vending.Hardware.Printing      USB receipt printer (model to identify)              ⏳
   Vending.Hardware.Simulators    fakes for every device, selectable in config        ⏳
-  Vending.Application            sale workflow, dispense orchestrator, sync, monitors⏳
+  Vending.Application            cash session ✅, configuration ✅; sale workflow, dispense orchestrator, sync, monitors ⏳
   Vending.Persistence            EF Core + SQL Server (shared by kiosk & API)         ⏳
   Vending.Contracts              DTOs shared by API ⇄ kiosk ⇄ backoffice              ⏳
   Vending.Kiosk                  WPF, MVVM (CommunityToolkit.Mvvm), Generic Host     ⏳
@@ -59,6 +61,11 @@ tests/                           one test project per src project
 
 ### Target: .NET 10 LTS
 .NET 11 is a short-term release and support for both ends around the same date (late 2028). .NET 10 has a mature ecosystem. The next move is .NET 12 LTS. **To check:** the exact Win10 IoT builds in the field. LTSC 2019/2021 are fine; anything older needs verifying.
+
+### Vendor DLLs and x86
+- **Where they live:** `lib/`, git-ignored. That's the Ingenico `Bleutec.CB.dll`, MEI's `CF7000 API.dll`, and Silicon Labs' native `SiUSBXp.dll`.
+- **Builds without them:** each adapter compiles its DLL-facing file only when the DLL is present, so CI builds everything else.
+- **x86:** MEI's API is a .NET 2.0 assembly that P/Invokes the 32-bit `SiUSBXp.dll`, so **the kiosk process runs as x86**. Memory needs are small, so this is harmless. If the Ingenico DLL turns out to be 64-bit only, we'd move one of them to a small helper process.
 
 ### Feature switches
 Each payment module has a configuration profile, edited in the backoffice and cached locally: which payment means, coin changer, age check (ICU / QR), microwave, laundry, menus, recommendations, videos... At start-up the host only **registers the modules that are enabled**. A disabled feature has no code running and no `if (gpioActive)` checks scattered through the screens. Hardware ports and addresses also live in this profile, replacing `mach.ini`.
@@ -113,7 +120,10 @@ A channel holds an **ordered list of batches** (product, quantity, expiry), fron
 
 The sale is written to the local DB before step 2, with its state updated after each product. If the app crashes mid-sale, it resumes on restart: it asks the JSD for the token states (op. 155 with the token only), then captures or releases. A customer is never charged for something that did not fall.
 
-Cash (CF7000) follows the same rule: change and refunds are computed from what was actually dispensed.
+Cash (CF7000) follows the same rule (`CashPaymentSession`):
+- Change and refunds are computed from what was actually dispensed.
+- **Anything the tubes cannot pay back is reported as owed.** It is credited to the customer's account, or logged so the backoffice can dispense it later. Nothing is kept silently.
+- The old code never gave change on overpayment: its `DispenseChange` call was commented out.
 
 ### JSD driver (`Vending.Hardware.Jofemar`)
 Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and checked against their simulator source:
@@ -138,11 +148,9 @@ Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and ch
 
 ## Open questions
 
-1. **Discounts:** product discount and happy hour, best of the two (current choice) or stacked?
-2. **Recredit and recommendations for menu components:** do they apply, or only to products bought on their own?
-3. **Ingenico:** what does the custom DLL expose? Ideally its interface or header, plus the vendor's docs.
-4. **PAX IM30:** what protocol does your MPAv6 bridge speak on TCP? The messages for state, pre-auth, capture, cancel and telecollect would let me write the adapter.
-5. **CF7000 over USB:** which driver/SDK and API (vendor DLL, virtual COM, …)? A copy of `MonnayeurJofemar` would show how it is used today.
-6. **Pico firmware:** commands seen so far are `GET_VALUE_IN_n`, `GET_VALUE_OUT_n`, `SET_HIGH_n`, `SET_LOW_n`, `LED_ON/OFF`, `REBOOT`. What reply format does it send? Can we change the firmware (e.g. to add a "pulse pin n for x ms" command, so the microwave timer survives a kiosk crash)?
-7. **Receipts:** is a ticket printer still in use (`[Ticket]` in `mach.ini`)?
-8. **`mach.ini` legacy sections** (`[VS2]`, `[LUIGI]`, `[Spirale]`, `MODE EMPLOI`…): are they for other machine types we can drop?
+1. **Discounts:** should a product discount and a happy hour stack, or does the customer get the best of the two (current choice)?
+2. **Menu components:** do recredit and recommendations apply to them, or only to products bought on their own?
+3. **PAX release:** does `REGISTER` with amount 0 release a pre-authorisation, or is there a separate cancel command? Also, what does `STATUS` return?
+4. **Receipt printer:** which model? (USB, still in use)
+5. **Account features:** is account top-up (`[RECHARGE]`) still used? And lockers (`[Extensions] Casiers`)? See [CONFIGURATION.md](CONFIGURATION.md).
+6. **Pico firmware v2:** can it be deployed? It fixes `GET_VALUE_IN`, which drives the pin low for 1 s before reading (risk of shorting an input the machine drives high, and it blocks the board), and lets the Pico time relay pulses itself.
