@@ -48,9 +48,10 @@ internal sealed class FakeTransport : IByteTransport
     public void JsdSends(JConnectFrame frame) => JsdSends(frame.Encode());
 
     /// <summary>Next frame our code wrote to the port, decoded the way the JSD would.</summary>
-    public async Task<JConnectFrame> NextFrameFromLinkAsync(TimeSpan? timeout = null)
+    public async Task<JConnectFrame> NextFrameFromLinkAsync(TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
-        using var cts = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(2));
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(timeout ?? TimeSpan.FromSeconds(2));
         while (_decoded.Count == 0)
         {
             var chunk = await _fromLink.Reader.ReadAsync(cts.Token);

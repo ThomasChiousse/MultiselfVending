@@ -49,7 +49,7 @@ src/
   Vending.Hardware.AgeCheck      ICU Lite (REST on LAN), Multi24sur7 QR              ⏳
   Vending.Hardware.Printing      USB receipt printer (model to identify)              ⏳
   Vending.Hardware.Simulators    fakes for every device, selectable in config        ⏳
-  Vending.Application            cash session ✅, configuration ✅; sale workflow, dispense orchestrator, sync, monitors ⏳
+  Vending.Application            cash session, card sale, dispense orchestrator, configuration ✅; persistence-backed journal/recovery, sync, monitors ⏳
   Vending.Persistence            EF Core + SQL Server (shared by kiosk & API)         ⏳
   Vending.Contracts              DTOs shared by API ⇄ kiosk ⇄ backoffice              ⏳
   Vending.Kiosk                  WPF, MVVM (CommunityToolkit.Mvvm), Generic Host     ⏳
@@ -132,7 +132,28 @@ Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and ch
 - **Serial reads** use `BaseStream.ReadAsync` instead of the `DataReceived` event.
 - `VisionClient` sends typed commands (op. 155 with heavy flag and elevator settings, etc.) and raises typed events (`DispenseStatusReport`, `MachineStatusReport`...).
 - **Fixed from the old code:** the licensing application number is 600 = `0x258`, not `0x256`.
-- **Not done yet:** the dispense orchestrator (state machine per token, retry on another channel after status 4/7/9/12, queue-full handling, sold-out reset on detail 5/7, stock decrement, microwave trigger). It will live in `Vending.Application` on top of `DispensePlanner` and `VisionClient`.
+- **`JofemarDispenser`** (`IDispenser`) runs one unit through op. 155 and follows its 204 statuses:
+  - **Delivered:** collected (3), or fell but not collected in time (10).
+  - **Retried on the same channel with a new token:** queue full (6) or removed from the queue (12).
+  - **Channel out of service:** fault, not connected, expired, or sold out. Sold out also sends op. 108 (reset sold-out flags).
+  - **Unknown:** no final status, or the JSD lost the token.
+
+### Dispensing a sale (`Vending.Application`)
+- **`DispenseOrchestrator`** runs the plan:
+  - up to N requests in flight, so one elevator trip carries several products;
+  - requests sent heavy-first;
+  - a unit waits until the one in front of it in the same channel has left;
+  - stock is decremented as soon as a unit leaves its channel, even if it's never collected.
+- **When a channel fails:** it is blocked, the units behind it are skipped, and what's missing is re-planned on other channels (up to 3 rounds).
+- **Unknown results are never retried, to avoid a double dispense:** if the unit was seen leaving its channel it counts as delivered, otherwise as not delivered. Either way it's flagged for the backoffice.
+- **Journal:** every attempt is written to an `IDispenseJournal` (attempt, token, left channel, result) for crash recovery. The persistent journal and the recovery on restart come with the database.
+- **`CardSaleProcessor`:**
+  1. Checks availability *before* touching the terminal.
+  2. Pre-authorises the total.
+  3. Dispenses.
+  4. Captures `total − refund` (0 € = release). The refund (`UnitShares.RefundFor`) is the exact value of the undelivered units, menu shares included.
+  
+  A failed capture is reported for follow-up.
 
 ### Remote commands
 - **Commands:** eject from a channel, dispense coins, reload the catalogue, restart, light on/off.

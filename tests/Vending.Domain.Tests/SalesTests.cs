@@ -114,3 +114,33 @@ public class SalesTests
         Assert.Equal("Eau", text.Get("de"));
     }
 }
+
+public class UnitSharesTests
+{
+    private static readonly PriceCalculator NoPromo = new([], new FixedClock(new DateTime(2026, 11, 30, 12, 0, 0)));
+
+    [Fact]
+    public void Shares_add_up_to_the_cart_total_and_refund_the_most_expensive_first()
+    {
+        var water = Product(20, 1.00m, Reduced);
+        var sandwich = Product(10, 4.00m, Intermediate);
+        var menu = new Menu
+        {
+            Id = 1, Name = LocalizedText.French("M"), PriceInclVat = 4.50m,
+            Steps = [new MenuStep { Id = 1, Name = LocalizedText.French("P"), Options = [new(10)] },
+                     new MenuStep { Id = 2, Name = LocalizedText.French("B"), Options = [new(20)] }],
+        };
+        var cart = new Cart(NoPromo);
+        cart.Add(water);
+        cart.AddMenu(menu, [new(1, 10), new(2, 20)], id => id == 10 ? sandwich : water);
+
+        var shares = UnitShares.Of(cart.Lines);
+        Assert.Equal(cart.TotalInclVat, shares.Sum(s => s.Amount));
+        Assert.Equal(3, shares.Count);
+
+        // Water in the menu is worth 0.90 (4.50 × 1/5), alone 1.00: one missing water refunds 1.00.
+        Assert.Equal(1.00m, UnitShares.RefundFor(cart.Lines, new Dictionary<int, int> { [20] = 1 }));
+        Assert.Equal(1.90m, UnitShares.RefundFor(cart.Lines, new Dictionary<int, int> { [20] = 2 }));
+        Assert.Equal(0m, UnitShares.RefundFor(cart.Lines, new Dictionary<int, int>()));
+    }
+}
