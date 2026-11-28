@@ -146,11 +146,20 @@ Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and ch
 - **Playback:** the playlist, order and time windows are defined in the backoffice.
 - No more copying files by hand.
 
+### Pico 2 (microwave, laundry)
+- **Protocol:** one text command per line over USB serial at 115200 baud. `PicoGpioBoard` supports both firmware versions and detects which one it's talking to.
+- **Firmware v2** (`src/Vending.Hardware.Pico/firmware/main.py`):
+  - Its replies match v1, so the current software keeps working with it.
+  - Reads inputs without driving the pin. v1's `GET_VALUE_IN` drives the pin low for 1 s before reading, which can short an input the machine drives high and blocks the board.
+  - Times relay pulses on the board (`PULSE_<pin>_<ms>`), so a microwave relay is released even if the kiosk crashes.
+
+### Receipts
+- **Printer:** USB thermal printer (APS), printed through its Windows print queue ("Thermal Receipt Printer"), so any model works.
+- **Paper status:** reading paper-low or paper-out needs the exact model (ESC/POS status commands). That's for later.
+- **Receipt content:** shop header, lines, VAT breakdown, and the card receipt returned by the terminal.
+
 ## Open questions
 
 1. **Discounts:** should a product discount and a happy hour stack, or does the customer get the best of the two (current choice)?
 2. **Menu components:** do recredit and recommendations apply to them, or only to products bought on their own?
-3. **PAX `STATUS`:** what does it return? (Decided: `REGISTER` with amount 0 releases a pre-authorisation; the bridge will be adapted if needed.)
-4. **Receipt printer:** which model? (USB, still in use)
-5. **Remaining `mach.ini` keys:** `[AGE] CARTEOBLIGATOIRE` and `[SPECIAL] BLOACC`, still used? See [CONFIGURATION.md](CONFIGURATION.md).
-6. **Pico firmware v2:** can it be deployed? It fixes `GET_VALUE_IN`, which drives the pin low for 1 s before reading (risk of shorting an input the machine drives high, and it blocks the board), and lets the Pico time relay pulses itself.
+3. **Pico firmware v2:** can it be deployed? See the Pico section above.

@@ -56,7 +56,4 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[CARTE] Prefixe` | no longer used |
 | `[Extensions] Casiers`, `PathExeCasiers` | lockers are no longer used (can be added back: the JSD drives them as machine 3) |
 | `[DistributionV8] ModeEtudiant` | no longer relevant |
-
-## To confirm
-
-- `[AGE] CARTEOBLIGATOIRE`, `[SPECIAL] BLOACC`: still used?
+| `[AGE] CARTEOBLIGATOIRE`, `[SPECIAL] BLOACC` | no longer used |
