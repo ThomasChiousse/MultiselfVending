@@ -7,7 +7,11 @@
       <Image Source="/Assets/Images/annule.png" Width="176" Height="176" Visibility="{Binding PaymentProblem, Converter={StaticResource BoolToVisible}}" />
     </Grid>
     <TextBlock Text="{Binding L[Thanks.Title]}" Style="{StaticResource Title}" FontSize="56" TextAlignment="Center" Margin="0,30,0,0" />
-    <Border Background="{StaticResource C2}" CornerRadius="15" Padding="40,30" Margin="0,50,0,0">
+    <Border Background="{StaticResource C1}" CornerRadius="10" Padding="30,14" HorizontalAlignment="Center" Margin="0,40,0,0"
+            Visibility="{Binding CollectFromText, Converter={StaticResource NullToCollapsed}}">
+      <TextBlock Text="{Binding CollectFromText}" FontSize="34" FontWeight="Black" Foreground="White" TextAlignment="Center" />
+    </Border>
+    <Border Background="{StaticResource C2}" CornerRadius="15" Padding="40,30" Margin="0,40,0,0">
       <StackPanel>
         <TextBlock Text="{Binding ChargedText}" FontSize="34" FontWeight="ExtraBold" Foreground="{StaticResource C4}" TextAlignment="Center" />
         <TextBlock Text="{Binding RefundedText}" FontSize="24" Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,18,0,0"

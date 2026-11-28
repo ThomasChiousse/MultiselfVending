@@ -108,4 +108,19 @@ public class CatalogScreenTests
         Assert.Equal("chips.png", sale.Units.Single().ImagePath);
         await Kiosk.Until(() => k.Shell.Current is ThanksViewModel);
     }
+
+    [Fact]
+    public async Task Customer_is_told_which_machine_holds_the_products()
+    {
+        await using var k = await Kiosk.StartAsync(overrides: new() { ["Kiosk:Jsd:Machines:0:Number"] = "0", ["Kiosk:Jsd:Machines:0:Label"] = "Distributeur gauche" });
+        k.Shell.StartOrder();
+        k.Select("Snacks");
+        k.Tile("Chips nature").AddCommand.Execute(null);
+        k.Shell.StartSale(Application.Sales.PaymentMethod.Card);
+        var sale = (SaleViewModel)k.Shell.Current;
+
+        await Kiosk.Until(() => k.Shell.Current is ThanksViewModel);
+        Assert.Equal("Distributeur gauche", sale.Units.Single().MachineLabel);
+        Assert.Equal("Vos produits sont dans : Distributeur gauche", ((ThanksViewModel)k.Shell.Current).CollectFromText);
+    }
 }

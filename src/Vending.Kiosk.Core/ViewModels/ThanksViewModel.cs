@@ -9,8 +9,10 @@ public sealed class ThanksViewModel : ScreenViewModel
     private readonly ITimer _backHome;
     private readonly decimal _charged, _refunded, _owed;
 
-    public ThanksViewModel(ShellViewModel shell, decimal charged, decimal refunded, decimal owed, bool paymentProblem) : base(shell.L)
+    public ThanksViewModel(ShellViewModel shell, decimal charged, decimal refunded, decimal owed, bool paymentProblem,
+        string? collectFrom = null) : base(shell.L)
     {
+        CollectFromText = collectFrom;
         _charged = charged;
         _refunded = refunded;
         _owed = owed;
@@ -22,6 +24,9 @@ public sealed class ThanksViewModel : ScreenViewModel
     }
 
     public bool PaymentProblem { get; }
+
+    /// <summary>Reminder of where the products are ("Vos produits sont dans : Machine 2").</summary>
+    public string? CollectFromText { get; }
     public bool IsAllGood => _refunded == 0 && _owed == 0 && !PaymentProblem;
     public TimeSpan Delay { get; }
 

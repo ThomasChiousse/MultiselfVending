@@ -19,6 +19,10 @@ public sealed partial class SaleUnitViewModel(int productId, string name, string
     public string Initials { get; } = ProductTileViewModel.Initial(name);
     public Guid? AttemptId { get; set; }
 
+    /// <summary>Machine the unit was (last) dispensed from, e.g. "Machine 2".</summary>
+    [ObservableProperty] private string? _machineLabel;
+    public int? Machine { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
     private UnitState _state;
@@ -71,6 +75,18 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
     private bool _canCancel;
 
     public bool CanUseOtherPayment => _shell.AvailablePaymentMethods.Count > 1;
+
+    /// <summary>Machines holding the customer's products, e.g. "Machine 1 et Machine 3".</summary>
+    public string? CollectFromText => CollectFrom(_shell, Units);
+
+    internal static string? CollectFrom(ShellViewModel shell, IEnumerable<SaleUnitViewModel> units)
+    {
+        var machines = units.Where(u => u.State == UnitState.Delivered && u.Machine is not null)
+            .Select(u => u.Machine!.Value).Distinct().Order().Select(shell.Context.MachineLabel).ToList();
+        if (machines.Count == 0) return null;
+        var list = machines.Count == 1 ? machines[0] : string.Join(", ", machines[..^1]) + " " + shell.L["Common.And"] + " " + machines[^1];
+        return shell.L.Format("Sale.CollectFrom", list);
+    }
 
     /// <summary>Something is going on that the customer must wait for: the screen shows the running clock.</summary>
     public bool IsBusy => Phase is SalePhase.Dispensing or SalePhase.Finishing;
@@ -131,7 +147,7 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
                     break;
                 default:
                     MarkUndelivered();
-                    _shell.ShowThanks(result.Charged, result.Refunded, 0, result.Status == CardSaleStatus.CaptureFailed);
+                    _shell.ShowThanks(result.Charged, result.Refunded, 0, result.Status == CardSaleStatus.CaptureFailed, CollectFromText);
                     break;
             }
         });
@@ -171,7 +187,7 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
                 return;
             }
             MarkUndelivered();
-            _shell.ShowThanks(result.Charged, result.Refunded, result.Owed, false);
+            _shell.ShowThanks(result.Charged, result.Refunded, result.Owed, false, CollectFromText);
         });
     }
 
@@ -216,11 +232,13 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
         }
     });
 
-    void ISaleProgress.UnitStarted(Guid attemptId, int productId) => _shell.Ui.Post(() =>
+    void ISaleProgress.UnitStarted(Guid attemptId, int productId, Domain.Stock.ChannelAddress channel) => _shell.Ui.Post(() =>
     {
         var unit = Units.FirstOrDefault(u => u.ProductId == productId && u.AttemptId is null && u.State == UnitState.Waiting);
         if (unit is null) return;
         unit.AttemptId = attemptId;
+        unit.Machine = channel.Machine;
+        unit.MachineLabel = _shell.Context.MachineLabel(channel.Machine);
         unit.State = UnitState.Falling;
     });
 
@@ -230,6 +248,7 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
         {
             unit.State = UnitState.Delivered;
             Instruction = L["Sale.Collect"];
+            OnPropertyChanged(nameof(CollectFromText));
         }
     });
 

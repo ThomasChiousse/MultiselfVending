@@ -35,6 +35,11 @@ public sealed class KioskContext
     public CardSaleProcessor? Card { get; }
     public CashSaleProcessor? Cash { get; }
 
+    /// <summary>Doors and temperatures (manager screen, door-triggered access).</summary>
+    public Hardware.Abstractions.Machines.IMachineMonitor? Machines { get; init; }
+
+    public string MachineLabel(int machine) => Options.Jsd.LabelOf(machine);
+
     public DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
     public PriceCalculator Pricing => new(Options.Features.HappyHours ? Catalog.HappyHours : [], Clock);

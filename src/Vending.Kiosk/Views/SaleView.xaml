@@ -40,6 +40,11 @@
       <!-- Running clock while products are being dispensed and the payment finalised. -->
       <anim:ClockSpinner Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" />
       <TextBlock Text="{Binding Instruction}" Style="{StaticResource Title}" TextAlignment="Center" Margin="0,30,0,0" />
+      <!-- Where to collect: big and blue, so a customer who looked away knows which machine to go to. -->
+      <Border Background="{StaticResource C1}" CornerRadius="10" Padding="30,12" HorizontalAlignment="Center" Margin="0,24,0,0"
+              Visibility="{Binding CollectFromText, Converter={StaticResource NullToCollapsed}}">
+        <TextBlock Text="{Binding CollectFromText}" FontSize="30" FontWeight="Black" Foreground="White" TextAlignment="Center" />
+      </Border>
       <StackPanel Visibility="{Binding InsertedText, Converter={StaticResource NullToCollapsed}}" Margin="0,30,0,0">
         <TextBlock Text="{Binding InsertedText}" FontSize="36" FontWeight="Bold" TextAlignment="Center" />
         <TextBlock Text="{Binding RemainingText}" FontSize="36" FontWeight="Black" Foreground="{StaticResource C1}" TextAlignment="Center" Margin="0,8,0,0" />
@@ -58,6 +63,10 @@
                 <Image Source="{Binding ImagePath, Converter={StaticResource Media}}" Stretch="Uniform" Margin="6" />
               </Grid>
               <TextBlock x:Name="State" DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="ExtraBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+              <Border DockPanel.Dock="Right" Background="{StaticResource C1}" CornerRadius="6" Padding="10,3" Margin="0,0,16,0" VerticalAlignment="Center"
+                      Visibility="{Binding MachineLabel, Converter={StaticResource NullToCollapsed}}">
+                <TextBlock Text="{Binding MachineLabel}" Foreground="White" FontWeight="Bold" FontSize="18" />
+              </Border>
               <TextBlock Text="{Binding Name}" FontWeight="Bold" VerticalAlignment="Center" />
             </DockPanel>
           </Border>

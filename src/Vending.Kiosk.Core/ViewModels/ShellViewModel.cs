@@ -213,8 +213,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         sale.Start();
     }
 
-    public void ShowThanks(decimal charged, decimal refunded, decimal owed, bool paymentProblem) =>
-        Current = new ThanksViewModel(this, charged, refunded, owed, paymentProblem);
+    public void ShowThanks(decimal charged, decimal refunded, decimal owed, bool paymentProblem, string? collectFrom = null) =>
+        Current = new ThanksViewModel(this, charged, refunded, owed, paymentProblem, collectFrom);
 
     /// <summary>Removes what can no longer be served and tells the customer.</summary>
     public void CartNoLongerAvailable(IReadOnlyDictionary<int, int> missing)

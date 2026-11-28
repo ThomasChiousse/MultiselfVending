@@ -26,6 +26,7 @@ public sealed class SimulatorDevices
     public SimulatedDispenser? Dispenser { get; init; }
     public SimulatedPaymentTerminal? Terminal { get; init; }
     public SimulatedCoinChanger? CoinChanger { get; init; }
+    public SimulatedMachines? Machines { get; init; }
     public bool Any => Dispenser is not null || Terminal is not null || CoinChanger is not null;
 }
 
@@ -70,8 +71,12 @@ public static class KioskComposition
 
         // --- dispensing --------------------------------------------------------------------------------
         SimulatedDispenser? simDispenser = null;
+        SimulatedMachines? simMachines = null;
+        var machineNumbers = options.Jsd.MachinesOrDefault.Select(m => m.Number).ToList();
         if (options.Jsd.Port.Equals(Simulator, StringComparison.OrdinalIgnoreCase))
         {
+            simMachines = new SimulatedMachines(machineNumbers);
+            services.AddSingleton<Hardware.Abstractions.Machines.IMachineMonitor>(simMachines);
             simDispenser = new SimulatedDispenser(new SimulatedDispenserOptions
             {
                 FallDuration = TimeSpan.FromMilliseconds(sim.FallMilliseconds),
@@ -85,6 +90,8 @@ public static class KioskComposition
             services.AddSingleton(sp => new JConnectLink(sp.GetRequiredService<IByteTransport>(), null, sp.GetService<ILogger<JConnectLink>>()));
             services.AddSingleton(sp => new VisionClient(sp.GetRequiredService<JConnectLink>()));
             services.AddSingleton(_ => new DispenseTokens());
+            services.AddSingleton<Hardware.Abstractions.Machines.IMachineMonitor>(sp =>
+                new JofemarMachineMonitor(sp.GetRequiredService<VisionClient>(), machineNumbers));
             services.AddSingleton<IDispenser>(sp => new JofemarDispenser(
                 sp.GetRequiredService<VisionClient>(), sp.GetRequiredService<DispenseTokens>(),
                 new JofemarDispenserOptions
@@ -146,7 +153,7 @@ public static class KioskComposition
             }
         }
 
-        services.AddSingleton(new SimulatorDevices { Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger });
+        services.AddSingleton(new SimulatorDevices { Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger, Machines = simMachines });
         services.AddSingleton<KioskStartup>();
         return services;
     }

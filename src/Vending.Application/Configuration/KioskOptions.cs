@@ -73,11 +73,20 @@ public sealed class JsdOptions
     /// list (a default entry would be duplicated); start-up falls back to machine 0 when empty.
     /// </summary>
     public IReadOnlyList<MachineOptions> Machines { get; init; } = [];
+
+    /// <summary>Configured machines, or machine 0 when none is configured.</summary>
+    public IReadOnlyList<MachineOptions> MachinesOrDefault => Machines.Count > 0 ? Machines : [new MachineOptions()];
+
+    public string LabelOf(int machine) =>
+        MachinesOrDefault.FirstOrDefault(m => m.Number == machine)?.Label ?? $"Machine {machine + 1}";
 }
 
 public sealed class MachineOptions
 {
     public int Number { get; init; }
+
+    /// <summary>Name shown to customers ("where are my products") and managers. Default "Machine {Number + 1}".</summary>
+    public string? Label { get; init; }
     public decimal TemperatureSetpoint { get; init; } = 5m;
     public bool CoolUnitOn { get; init; } = true;
     public bool LightOn { get; init; } = true;

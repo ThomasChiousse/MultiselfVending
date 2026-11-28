@@ -10,7 +10,8 @@ public enum SaleStage { WaitingForPayment, Dispensing, Completing, Done }
 public interface ISaleProgress
 {
     void Stage(SaleStage stage);
-    void UnitStarted(Guid attemptId, int productId);
+    /// <summary>A unit is being dispensed from <paramref name="channel"/> (machine number included: tells the customer where to collect).</summary>
+    void UnitStarted(Guid attemptId, int productId, ChannelAddress channel);
     void UnitLeftChannel(Guid attemptId);
     void UnitFinished(Guid attemptId, DispenseResult result);
 }
@@ -21,7 +22,7 @@ internal sealed class ProgressJournal(IDispenseJournal inner, ISaleProgress? pro
     public void AttemptStarted(Guid attemptId, int productId, ChannelAddress channel)
     {
         inner.AttemptStarted(attemptId, productId, channel);
-        progress?.UnitStarted(attemptId, productId);
+        progress?.UnitStarted(attemptId, productId, channel);
     }
 
     public void TokenAssigned(Guid attemptId, string token) => inner.TokenAssigned(attemptId, token);

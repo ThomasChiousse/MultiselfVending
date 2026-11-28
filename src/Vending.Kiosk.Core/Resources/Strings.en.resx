@@ -72,4 +72,6 @@ ORDER</value></data>
   <data name="Common.No" xml:space="preserve"><value>No</value></data>
   <data name="StillThere.Title" xml:space="preserve"><value>Are you still there?</value></data>
   <data name="StillThere.Countdown" xml:space="preserve"><value>Back to the home screen in {0} s</value></data>
+  <data name="Sale.CollectFrom" xml:space="preserve"><value>Your items are in: {0}</value></data>
+  <data name="Common.And" xml:space="preserve"><value>and</value></data>
 </root>

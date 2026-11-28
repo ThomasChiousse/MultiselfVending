@@ -72,4 +72,6 @@ COMMANDER</value></data>
   <data name="Common.No" xml:space="preserve"><value>Non</value></data>
   <data name="StillThere.Title" xml:space="preserve"><value>Êtes-vous toujours là ?</value></data>
   <data name="StillThere.Countdown" xml:space="preserve"><value>Retour à l'accueil dans {0} s</value></data>
+  <data name="Sale.CollectFrom" xml:space="preserve"><value>Vos produits sont dans : {0}</value></data>
+  <data name="Common.And" xml:space="preserve"><value>et</value></data>
 </root>
