@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+# Vendor documentation and firmware are restricted (Jofemar) — never commit them.
+vendor-docs/
+*.mne
+appsettings.*.local.json

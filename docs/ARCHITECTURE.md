@@ -1,0 +1,148 @@
+# Architecture
+
+Kiosk software for automatic shops built on Jofemar Vision ES-Plus V8 machines, plus the API used by the web backoffice.
+
+## Vocabulary
+
+| Term | Meaning |
+|---|---|
+| **Shop** | One automatic shop at one address. A backoffice user can manage several shops. |
+| **Payment module** | The PC with the 1080×1920 touchscreen. Runs the kiosk app **and its own SQL Server**. Usually one per shop. |
+| **Dispensing module** | One ES-Plus V8. A JSD drives 1 to 4 of them (machine numbers 0–3), over RS232 from the payment module. |
+| **Channel** | One spiral: machine 0–3 · tray 11 (bottom)–18 (top) · channel 0–9. Written `m.t.c`. |
+
+## Topology
+
+```
+                   ┌───────────────────────────── Internet ─────────────────────────────┐
+  Web backoffice ──┤ HTTPS REST                                                          │
+                   │            Vending.Api  (ASP.NET Core, central SQL Server)          │
+                   │              ▲  SignalR hub (outbound from each kiosk)              │
+                   └──────────────┼──────────────────────────────────────────────────────┘
+                                  │  catalogue/config down · sales/stock/alerts up · remote commands
+   Payment module (Win10 / Win10 IoT)
+   ┌──────────────────────────────┴──────────────────────────────────────┐
+   │ Vending.Kiosk (WPF, .NET 10)                                         │
+   │   local SQL Server: full copy of this shop's catalogue, stock, sales │
+   │   outbox → sync to API when online; works fully offline              │
+   ├───────────┬──────────────┬──────────────┬───────────┬───────────────┤
+   │ COM: JSD  │ COM/TCP: TPE │ USB: CF7000  │ USB: Pico │ LAN: ICU Lite │
+   └───────────┴──────────────┴──────────────┴───────────┴───────────────┘
+```
+
+- **Each payment module keeps selling when the Internet is down.** Its local database is the source of truth for what is physically in its machines.
+- **The kiosk only makes outbound connections.** It opens a SignalR connection to the API. Backoffice actions (eject a product, give back coins, push a new catalogue, upload a video) reach it through that connection. No inbound port is opened on shop networks, and nothing polls a `DEMANDE_*` table.
+- **Customer accounts.** The kiosk never connects to the general customer SQL Server. A first-time QR login asks the API, which looks the customer up centrally and returns the profile plus that shop's credit. The kiosk then caches the customer locally. This removes a database connection string from every kiosk in the field.
+- **Ownership of data.** Catalogue, prices, menus, happy hours and videos are edited in the backoffice and pushed down. Sales, stock movements, faults and temperatures are produced by the kiosk and pushed up. Stock is the one thing edited on both sides: refills on site, ejections from the backoffice. It is stored as an append-only movement log, so syncing is a merge, not a conflict.
+
+## Solution layout
+
+```
+src/
+  Vending.Domain                 business rules only, no I/O                         ✅
+  Vending.Hardware.Abstractions  device interfaces + IByteTransport                  🟡 transport only
+  Vending.Hardware.Jofemar       J-Connect RS232 link + Vision 402 client            ✅
+  Vending.Hardware.Payment.*     Ingenico (vendor DLL), PAX IM30 (MPAv6 TCP bridge)  ⏳
+  Vending.Hardware.CoinChanger   MEI CF7000 over USB driver                          ⏳
+  Vending.Hardware.Pico          microwave + laundry GPIO (line protocol, 115200)    ⏳
+  Vending.Hardware.AgeCheck      ICU Lite (REST on LAN), Multi24sur7 QR              ⏳
+  Vending.Hardware.Simulators    fakes for every device, selectable in config        ⏳
+  Vending.Application            sale workflow, dispense orchestrator, sync, monitors⏳
+  Vending.Persistence            EF Core + SQL Server (shared by kiosk & API)         ⏳
+  Vending.Contracts              DTOs shared by API ⇄ kiosk ⇄ backoffice              ⏳
+  Vending.Kiosk                  WPF, MVVM (CommunityToolkit.Mvvm), Generic Host     ⏳
+  Vending.Api                    ASP.NET Core REST + SignalR                          ⏳
+tests/                           one test project per src project
+```
+
+## Key decisions
+
+### Target: .NET 10 LTS
+.NET 11 is a short-term release and support for both ends around the same date (late 2028). .NET 10 has a mature ecosystem. The next move is .NET 12 LTS. **To check:** the exact Win10 IoT builds in the field. LTSC 2019/2021 are fine; anything older needs verifying.
+
+### Feature switches
+Each payment module has a configuration profile, edited in the backoffice and cached locally: which payment means, coin changer, age check (ICU / QR), microwave, laundry, menus, recommendations, videos... At start-up the host only **registers the modules that are enabled**. A disabled feature has no code running and no `if (gpioActive)` checks scattered through the screens. Hardware ports and addresses also live in this profile, replacing `mach.ini`.
+
+### Languages
+- **Interface text:** one resource file per language, French by default, switched live from the screen. Adding a language does not touch code.
+- **Catalogue text** (product, category, menu, step names and descriptions): stored per language in the database (`LocalizedText`), falling back to French.
+
+### Money and VAT
+- `decimal` euros, rounded to the cent half away from zero.
+- **Product prices:** each product stores a buying price excluding VAT (margin reports only), a selling price including VAT, and a reference to a VAT rate. Rates are a table, so a rate change is one update.
+- **Menus mixing VAT rates:** the menu price is spread over its components in proportion to their normal prices, and each supplement goes to its own product (`VatBreakdown`).
+- **Every sale line stores a snapshot** of the price paid, the rate and the reason (regular / discount / happy hour).
+
+### Pricing rules (`Vending.Domain.Pricing`)
+- A product discount can be flat or %.
+- A happy hour applies a % to chosen products, on chosen weekdays and in a time slot. Slots can run past midnight and have an optional validity period.
+- **Discount and happy hour do not stack:** the customer gets the lower price. ⚠️ To confirm.
+- The price is fixed when the item goes into the cart.
+
+### Stock: several products in one channel (`Vending.Domain.Stock`)
+A channel holds an **ordered list of batches** (product, quantity, expiry), front first. For example: 3× p1 then 6× p2 behind.
+- **What can be sold:** only the front unit. An **expired front unit blocks the channel** and is flagged for ejection from the backoffice.
+- **Catalogue counts** only include units reachable without buying anything else.
+- **Dispense planning** (`DispensePlanner`) simulates the order on a copy of the stock:
+  - buying the p1 in front makes the p2 behind it reachable in the same order;
+  - it prefers the channel whose front expires first;
+  - units from the same channel keep their physical order;
+  - heavy/fragile products go first;
+  - it reports what cannot be served *before* the customer pays.
+
+### Menus (`Vending.Domain.Menus`)
+- A menu has a base price and a list of steps (starter, main, dessert, drink...).
+- Each step has a min/max number of choices (min 0 makes it optional) and a list of options.
+- Each option is a product with an optional supplement (Red Bull +0.50 €).
+
+### Recommendations
+1. Products associated with the products in the cart (0–3 per product).
+2. Then the global recommendations.
+3. Never anything already in the cart, inactive or out of stock.
+4. An empty list means no popup.
+
+### Recredit
+- Each product can carry a recredit amount per unit.
+- It is credited to the customer's account only if they were logged in when buying.
+- Only products bought on their own earn it. ⚠️ To confirm for menu components.
+
+### Payment flow (card)
+1. Pre-authorisation of the cart total.
+2. Dispense.
+3. **Capture of the amount actually dispensed** (the "enregistrement").
+
+The sale is written to the local DB before step 2, with its state updated after each product. If the app crashes mid-sale, it resumes on restart: it asks the JSD for the token states (op. 155 with the token only), then captures or releases. A customer is never charged for something that did not fall.
+
+Cash (CF7000) follows the same rule: change and refunds are computed from what was actually dispensed.
+
+### JSD driver (`Vending.Hardware.Jofemar`)
+Rebuilt from Jofemar's specs (SP208M10N000EN rev.4, SP208M10N001EN rev.9) and checked against their simulator source:
+- `JConnectLink` handles framing, escaping and CRC16/0x8005. It keeps **one frame in flight**, with 500 ms ACK timeout, 3 attempts, NACK → resend, and NACK on corrupt input.
+- **Duplicate suppression:** a resent JSD frame is ACKed again but not processed twice. The old code processed it twice.
+- **Serial reads** use `BaseStream.ReadAsync` instead of the `DataReceived` event.
+- `VisionClient` sends typed commands (op. 155 with heavy flag and elevator settings, etc.) and raises typed events (`DispenseStatusReport`, `MachineStatusReport`...).
+- **Fixed from the old code:** the licensing application number is 600 = `0x258`, not `0x256`.
+- **Not done yet:** the dispense orchestrator (state machine per token, retry on another channel after status 4/7/9/12, queue-full handling, sold-out reset on detail 5/7, stock decrement, microwave trigger). It will live in `Vending.Application` on top of `DispensePlanner` and `VisionClient`.
+
+### Remote commands
+- **Commands:** eject from a channel, dispense coins, reload the catalogue, restart, light on/off.
+- **Delivery:** the API queues them and pushes them over SignalR.
+- **When they run:** **only while the kiosk is idle on the home screen**. If a customer is mid-order, the command waits. While a command runs, the home screen shows a short "maintenance" overlay.
+- **Idempotency:** each command has an id, so a reconnect never runs it twice. The result goes back to the API.
+
+### Home-screen videos
+- **Upload:** in the backoffice, stored by the API.
+- **Download:** each kiosk downloads the files assigned to it in the background, checked by hash.
+- **Playback:** the playlist, order and time windows are defined in the backoffice.
+- No more copying files by hand.
+
+## Open questions
+
+1. **Discounts:** product discount and happy hour, best of the two (current choice) or stacked?
+2. **Recredit and recommendations for menu components:** do they apply, or only to products bought on their own?
+3. **Ingenico:** what does the custom DLL expose? Ideally its interface or header, plus the vendor's docs.
+4. **PAX IM30:** what protocol does your MPAv6 bridge speak on TCP? The messages for state, pre-auth, capture, cancel and telecollect would let me write the adapter.
+5. **CF7000 over USB:** which driver/SDK and API (vendor DLL, virtual COM, …)? A copy of `MonnayeurJofemar` would show how it is used today.
+6. **Pico firmware:** commands seen so far are `GET_VALUE_IN_n`, `GET_VALUE_OUT_n`, `SET_HIGH_n`, `SET_LOW_n`, `LED_ON/OFF`, `REBOOT`. What reply format does it send? Can we change the firmware (e.g. to add a "pulse pin n for x ms" command, so the microwave timer survives a kiosk crash)?
+7. **Receipts:** is a ticket printer still in use (`[Ticket]` in `mach.ini`)?
+8. **`mach.ini` legacy sections** (`[VS2]`, `[LUIGI]`, `[Spirale]`, `MODE EMPLOI`…): are they for other machine types we can drop?
