@@ -113,4 +113,16 @@ COMMANDER</value></data>
   <data name="Editor.FresherBehind" xml:space="preserve"><value>Ces {0} périment le {1}, avant ceux déjà dans la voie ({2}) : ils devraient plutôt passer devant. Les ajouter derrière quand même ?</value></data>
   <data name="Editor.AddAnyway" xml:space="preserve"><value>Ajouter quand même</value></data>
   <data name="Manager.AddOnTray" xml:space="preserve"><value>Nouvelle voie sur le plateau :</value></data>
+  <data name="Manager.DetectChannels" xml:space="preserve"><value>Détecter les voies</value></data>
+  <data name="Manager.Detecting" xml:space="preserve"><value>Détection des voies… {0} %</value></data>
+  <data name="Manager.DetectionFailed" xml:space="preserve"><value>Non vérifié : {0} (pas de réponse complète).</value></data>
+  <data name="Manager.NoLayoutChange" xml:space="preserve"><value>Aucune différence : les voies branchées correspondent.</value></data>
+  <data name="Manager.LayoutApplied" xml:space="preserve"><value>Nouvelle configuration des voies enregistrée.</value></data>
+  <data name="Layout.Title" xml:space="preserve"><value>Changements de voies détectés</value></data>
+  <data name="Layout.Before" xml:space="preserve"><value>Avant</value></data>
+  <data name="Layout.After" xml:space="preserve"><value>Après</value></data>
+  <data name="Layout.Removed" xml:space="preserve"><value>Voies débranchées : leurs produits seront retirés du stock</value></data>
+  <data name="Layout.Added" xml:space="preserve"><value>Nouvelles voies (vides, à remplir) :</value></data>
+  <data name="Layout.Check" xml:space="preserve"><value>La machine ne dit pas si une spirale a été déplacée d'un emplacement à un autre : vérifiez le contenu des voies conservées sur ces plateaux.</value></data>
+  <data name="Layout.Apply" xml:space="preserve"><value>Appliquer</value></data>
 </root>

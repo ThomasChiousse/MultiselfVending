@@ -32,22 +32,12 @@ public sealed class ChannelCellViewModel(ChannelAddress address, string name, st
     public IRelayCommand OpenCommand { get; } = new RelayCommand(() => open(address));
 }
 
-/// <summary>An empty tray the manager can start a channel on.</summary>
-public sealed class TrayChoiceViewModel(int tray, string label, Action<int> addChannel)
-{
-    public int Tray { get; } = tray;
-    public string Label { get; } = label;
-    public IRelayCommand AddChannelCommand { get; } = new RelayCommand(() => addChannel(tray));
-}
-
 /// <summary>One tray (shelf): 18 is the top, 11 the bottom.</summary>
-public sealed class TrayRowViewModel(int tray, string label, IReadOnlyList<ChannelCellViewModel> cells, Action<int> addChannel)
+public sealed class TrayRowViewModel(int tray, string label, IReadOnlyList<ChannelCellViewModel> cells)
 {
     public int Tray { get; } = tray;
     public string Label { get; } = label;
     public IReadOnlyList<ChannelCellViewModel> Cells { get; } = cells;
-    public bool CanAddChannel => Cells.Count < 10;
-    public IRelayCommand AddChannelCommand { get; } = new RelayCommand(() => addChannel(tray), () => cells.Count < 10);
 }
 
 /// <summary>
@@ -75,16 +65,53 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
     /// <summary>Trays that hold at least one channel, top to bottom.</summary>
     public ObservableCollection<TrayRowViewModel> Trays { get; } = [];
 
-    /// <summary>Trays without any channel yet (not drawn); the manager can create a channel on them.</summary>
-    public ObservableCollection<TrayChoiceViewModel> EmptyTrays { get; } = [];
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MachineLabel))]
     private int _selectedMachine;
 
     public string MachineLabel => _shell.Context.MachineLabel(SelectedMachine);
     public bool HasSeveralMachines => Machines.Count > 1;
-    public bool HasEmptyTrays => EmptyTrays.Count > 0;
+    public bool CanDetectChannels => _shell.Context.Admin?.CanDetectChannels == true;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DetectChannelsCommand))]
+    private bool _isDetecting;
+
+    /// <summary>
+    /// Asks every machine which channels are plugged (takes a few seconds per machine) and shows the differences
+    /// before changing anything.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanDetect))]
+    private async Task DetectChannelsAsync()
+    {
+        var admin = _shell.Context.Admin!;
+        IsDetecting = true;
+        StatusText = L.Format("Manager.Detecting", 0);
+        try
+        {
+            var progress = new Progress<double>(p => _shell.Ui.Post(() =>
+            {
+                if (IsDetecting) StatusText = L.Format("Manager.Detecting", (int)(p * 100));
+            }));
+            var diff = await admin.DetectLayoutAsync(Machines, progress).ConfigureAwait(true);
+            _shell.Touch();
+            var failed = diff.Failed.Count == 0 ? null
+                : " " + L.Format("Manager.DetectionFailed", string.Join(", ", diff.Failed.Select(f => _shell.Context.MachineLabel(f.Machine))));
+            if (!diff.HasChanges)
+            {
+                StatusText = L["Manager.NoLayoutChange"] + failed;
+                return;
+            }
+            StatusText = failed?.Trim();
+            _shell.Overlay = new LayoutChangesViewModel(_shell, this, diff);
+        }
+        finally
+        {
+            IsDetecting = false;
+        }
+    }
+
+    private bool CanDetect() => !IsDetecting && CanDetectChannels;
 
     [ObservableProperty] private string? _statusText;
     [ObservableProperty] private string _temperatureText = "–";
@@ -165,20 +192,11 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
 
     public void OpenChannel(ChannelAddress address) => _shell.Overlay = new ChannelEditorViewModel(_shell, this, address);
 
-    private void AddChannel(int tray)
-    {
-        var used = _shell.Context.Inventory.Channels.Where(c => c.Address.Machine == SelectedMachine && c.Address.Tray == tray)
-            .Select(c => c.Address.Channel).ToHashSet();
-        var free = Enumerable.Range(0, 10).First(i => !used.Contains(i));
-        OpenChannel(new ChannelAddress(SelectedMachine, tray, free));
-    }
-
     public void Refresh()
     {
         var ctx = _shell.Context;
         var today = ctx.Today;
         Trays.Clear();
-        EmptyTrays.Clear();
         for (var tray = 18; tray >= 11; tray--)
         {
             var cells = ctx.Inventory.Channels
@@ -186,10 +204,8 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
                 .OrderBy(c => c.Address.Channel)
                 .Select(c => Cell(c, today))
                 .ToList();
-            if (cells.Count > 0) Trays.Add(new TrayRowViewModel(tray, L.Format("Manager.Tray", tray - 10), cells, AddChannel));
-            else EmptyTrays.Insert(0, new TrayChoiceViewModel(tray, (tray - 10).ToString(CultureInfo.InvariantCulture), AddChannel));
+            if (cells.Count > 0) Trays.Add(new TrayRowViewModel(tray, L.Format("Manager.Tray", tray - 10), cells));
         }
-        OnPropertyChanged(nameof(HasEmptyTrays));
         UpdateMachineState(_monitor?.Machines.FirstOrDefault(m => m.Machine == SelectedMachine));
     }
 

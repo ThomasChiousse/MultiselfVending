@@ -72,7 +72,9 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             Log = services.GetService<ILoggerFactory>()?.CreateLogger("Kiosk"),
         };
         context.Admin = new StockAdministration(services.GetRequiredService<InventoryStore>(),
-            services.GetRequiredService<Hardware.Abstractions.Dispensing.IDispenser>(), context);
+            services.GetRequiredService<Hardware.Abstractions.Dispensing.IDispenser>(), context,
+            services.GetService<Hardware.Abstractions.Machines.IChannelDetector>());
+        services.GetService<SimulatorDevices>()?.Channels?.SeedOnce(inventory.Channels.Select(c => c.Address));
 
         if (machines is not null && options.Monitoring.TemperatureLogMinutes > 0)
             _temperatures = new TemperatureRecorder(machines, contexts, clock, TimeSpan.FromMinutes(options.Monitoring.TemperatureLogMinutes),

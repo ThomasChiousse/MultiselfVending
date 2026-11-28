@@ -10,7 +10,7 @@ public sealed class InventoryStore(IDbContextFactory<VendingDbContext> contexts,
     public async Task<Inventory> LoadAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-        var channels = await db.Channels.AsNoTracking().Include(c => c.Batches).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var channels = await db.Channels.AsNoTracking().Include(c => c.Batches).Where(c => c.IsPresent).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new Inventory(channels.Select(c => new ChannelStock(
             new ChannelAddress(c.Machine, c.Tray, c.Channel),
             c.Batches.OrderBy(b => b.Position).Select(b => new StockBatch(b.ProductId, b.Quantity, b.ExpiresOn)))
@@ -31,6 +31,39 @@ public sealed class InventoryStore(IDbContextFactory<VendingDbContext> contexts,
         {
             At = clock.GetUtcNow(), ChannelId = channel.Id, ProductId = batch.ProductId, Delta = batch.Quantity, Reason = StockMovementReason.Refill,
         });
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Applies a detected layout: removed channels lose their stock (logged as ChannelRemoved) and are marked absent;
+    /// added channels are created (or brought back) empty.
+    /// </summary>
+    public async Task ApplyLayoutAsync(IEnumerable<ChannelAddress> added, IEnumerable<ChannelAddress> removed, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var address in removed)
+        {
+            var channel = await GetOrCreateAsync(db, address, cancellationToken).ConfigureAwait(false);
+            if (channel.Id == 0) continue;
+            foreach (var b in channel.Batches.ToList())
+            {
+                channel.Batches.Remove(b);
+                Log(db, channel, b.ProductId, -b.Quantity, StockMovementReason.ChannelRemoved);
+            }
+            channel.IsPresent = false;
+            channel.IsBlocked = false;
+        }
+        foreach (var address in added)
+        {
+            var channel = await GetOrCreateAsync(db, address, cancellationToken).ConfigureAwait(false);
+            foreach (var b in channel.Batches.ToList())
+            {
+                channel.Batches.Remove(b);
+                if (channel.Id != 0) Log(db, channel, b.ProductId, -b.Quantity, StockMovementReason.ChannelRemoved);
+            }
+            channel.IsPresent = true;
+            channel.IsBlocked = false;
+        }
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 

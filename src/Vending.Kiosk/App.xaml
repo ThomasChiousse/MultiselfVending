@@ -227,5 +227,6 @@
     <DataTemplate DataType="{x:Type vm:StillThereViewModel}"><v:StillThereView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ManagerViewModel}"><v:ManagerView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChannelEditorViewModel}"><v:ChannelEditorView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LayoutChangesViewModel}"><v:LayoutChangesView /></DataTemplate>
   </Application.Resources>
 </Application>

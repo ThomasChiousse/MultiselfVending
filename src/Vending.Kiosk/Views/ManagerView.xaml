@@ -13,6 +13,8 @@
     <!-- Machine selector, door, exit -->
     <DockPanel Margin="30,20,30,10">
       <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding L[Manager.Exit]}" Command="{Binding ExitCommand}" Margin="0" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource WhiteButton}" Content="{Binding L[Manager.DetectChannels]}" Command="{Binding DetectChannelsCommand}"
+              FontSize="22" Padding="18,4" Margin="0,0,14,0" Visibility="{Binding CanDetectChannels, Converter={StaticResource BoolToVisible}}" />
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <Button Style="{StaticResource SquareButton}" Width="70" MinHeight="70" Content="‹" Command="{Binding PreviousMachineCommand}"
                 Visibility="{Binding HasSeveralMachines, Converter={StaticResource BoolToVisible}}" />
@@ -38,43 +40,32 @@
       </StackPanel>
     </DockPanel>
 
-    <!-- Temperature -->
+    <!-- Temperature: reading on the first line, setpoint and cooling on the second -->
     <Border Grid.Row="1" Background="{StaticResource C3}" CornerRadius="12" Margin="30,0,30,10" Padding="20,10">
       <StackPanel>
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="{Binding L[Manager.Temperature]}" FontWeight="Bold" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding TemperatureText}" FontSize="30" FontWeight="Black" Foreground="{StaticResource C1}" VerticalAlignment="Center" Margin="16,0,40,0" />
-          <TextBlock Text="{Binding L[Manager.Setpoint]}" FontWeight="Bold" VerticalAlignment="Center" />
-          <Button Style="{StaticResource SquareButton}" Content="−" Command="{Binding SetpointDownCommand}" Margin="16,4,4,4" />
-          <TextBlock Text="{Binding SetpointText}" FontSize="26" FontWeight="ExtraBold" Width="120" TextAlignment="Center" VerticalAlignment="Center" />
-          <Button Style="{StaticResource SquareButton}" Content="+" Command="{Binding SetpointUpCommand}" />
-          <Button Style="{StaticResource OutlineButton}" Content="{Binding L[Manager.Apply]}" Command="{Binding ApplyTemperatureCommand}"
-                  MinHeight="56" FontSize="22" Padding="20,4" Margin="20,4,0,4" />
-          <Button Style="{StaticResource WhiteButton}" Content="{Binding CoolingText}" Command="{Binding ToggleCoolingCommand}"
-                  MinHeight="56" FontSize="20" Padding="16,4" Margin="12,4,0,4" />
+          <TextBlock Text="{Binding TemperatureText}" FontSize="30" FontWeight="Black" Foreground="{StaticResource C1}" VerticalAlignment="Center" Margin="16,0,0,0" />
         </StackPanel>
+        <DockPanel Margin="0,6,0,0">
+          <Button DockPanel.Dock="Right" Style="{StaticResource WhiteButton}" Content="{Binding CoolingText}" Command="{Binding ToggleCoolingCommand}"
+                  MinHeight="56" FontSize="20" Padding="16,4" Margin="12,4,0,4" />
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding L[Manager.Setpoint]}" FontWeight="Bold" VerticalAlignment="Center" />
+            <Button Style="{StaticResource SquareButton}" Content="−" Command="{Binding SetpointDownCommand}" Margin="16,4,4,4" />
+            <TextBlock Text="{Binding SetpointText}" FontSize="26" FontWeight="ExtraBold" Width="120" TextAlignment="Center" VerticalAlignment="Center" />
+            <Button Style="{StaticResource SquareButton}" Content="+" Command="{Binding SetpointUpCommand}" />
+            <Button Style="{StaticResource OutlineButton}" Content="{Binding L[Manager.Apply]}" Command="{Binding ApplyTemperatureCommand}"
+                    MinHeight="56" FontSize="22" Padding="20,4" Margin="20,4,0,4" />
+          </StackPanel>
+        </DockPanel>
         <TextBlock Text="{Binding StatusText}" FontSize="18" Foreground="{StaticResource Muted}" Margin="0,4,0,0"
                    Visibility="{Binding StatusText, Converter={StaticResource NullToCollapsed}}" />
       </StackPanel>
     </Border>
 
-    <!-- Trays that hold channels (top to bottom); empty trays can get a first channel from the bar below. -->
+    <!-- Trays that hold channels (top to bottom) -->
     <DockPanel Grid.Row="2" Margin="30,0,30,0">
-      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0"
-                  Visibility="{Binding HasEmptyTrays, Converter={StaticResource BoolToVisible}}">
-        <TextBlock Text="{Binding L[Manager.AddOnTray]}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" />
-        <ItemsControl ItemsSource="{Binding EmptyTrays}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Button Style="{StaticResource OutlineButton}" Content="{Binding Label}" Command="{Binding AddChannelCommand}"
-                      Width="60" MinHeight="50" Padding="0" FontSize="20" Margin="4,0" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
     <ItemsControl ItemsSource="{Binding Trays}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate><UniformGrid Columns="1" VerticalAlignment="Top" /></ItemsPanelTemplate>
@@ -84,9 +75,6 @@
           <DockPanel Margin="0,4">
             <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" FontWeight="ExtraBold" FontSize="18" Foreground="{StaticResource C4}"
                        Width="110" VerticalAlignment="Center" />
-            <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="{Binding DataContext.L[Manager.AddChannel], RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    Command="{Binding AddChannelCommand}" MinHeight="50" FontSize="16" Padding="10,2" Margin="8,0,0,0"
-                    Visibility="{Binding CanAddChannel, Converter={StaticResource BoolToVisible}}" />
             <ItemsControl ItemsSource="{Binding Cells}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>

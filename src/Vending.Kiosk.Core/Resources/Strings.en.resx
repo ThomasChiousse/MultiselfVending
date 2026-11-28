@@ -113,4 +113,16 @@ ORDER</value></data>
   <data name="Editor.FresherBehind" xml:space="preserve"><value>These {0} expire on {1}, before those already in the channel ({2}): they should rather go in front. Add them behind anyway?</value></data>
   <data name="Editor.AddAnyway" xml:space="preserve"><value>Add anyway</value></data>
   <data name="Manager.AddOnTray" xml:space="preserve"><value>New channel on tray:</value></data>
+  <data name="Manager.DetectChannels" xml:space="preserve"><value>Detect channels</value></data>
+  <data name="Manager.Detecting" xml:space="preserve"><value>Detecting channels… {0} %</value></data>
+  <data name="Manager.DetectionFailed" xml:space="preserve"><value>Not checked: {0} (incomplete answer).</value></data>
+  <data name="Manager.NoLayoutChange" xml:space="preserve"><value>No difference: plugged channels match.</value></data>
+  <data name="Manager.LayoutApplied" xml:space="preserve"><value>New channel layout saved.</value></data>
+  <data name="Layout.Title" xml:space="preserve"><value>Channel changes detected</value></data>
+  <data name="Layout.Before" xml:space="preserve"><value>Before</value></data>
+  <data name="Layout.After" xml:space="preserve"><value>After</value></data>
+  <data name="Layout.Removed" xml:space="preserve"><value>Unplugged channels: their products will be removed from stock</value></data>
+  <data name="Layout.Added" xml:space="preserve"><value>New channels (empty, to be filled):</value></data>
+  <data name="Layout.Check" xml:space="preserve"><value>The machine cannot tell whether a spiral was moved from one position to another: check the content of the remaining channels on these trays.</value></data>
+  <data name="Layout.Apply" xml:space="preserve"><value>Apply</value></data>
 </root>

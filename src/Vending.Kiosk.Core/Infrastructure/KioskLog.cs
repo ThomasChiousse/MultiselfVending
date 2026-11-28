@@ -57,6 +57,9 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} blocked = {Blocked}")]
     public static partial void ChannelBlocked(this ILogger logger, ChannelAddress channel, bool blocked);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Manager: channel layout machine {Machine} tray {Tray}: before [{Before}] → after [{After}]")]
+    public static partial void TrayLayoutChanged(this ILogger logger, int machine, int tray, string before, string after);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Manager: test dispense on {Channel}: {Outcome} ({Detail})")]
     public static partial void TestDispense(this ILogger logger, ChannelAddress channel, Vending.Hardware.Abstractions.Dispensing.DispenseOutcome outcome, string detail);
 }

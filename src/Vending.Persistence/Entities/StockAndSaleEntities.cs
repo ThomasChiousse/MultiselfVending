@@ -7,6 +7,13 @@ public sealed class ChannelEntity
     public int Tray { get; set; }
     public int Channel { get; set; }
     public bool IsBlocked { get; set; }
+
+    /// <summary>
+    /// False once channel detection found it unplugged. The row is kept (past sales and movements refer to it)
+    /// and comes back if the channel is plugged again.
+    /// </summary>
+    public bool IsPresent { get; set; } = true;
+
     /// <summary>Front (position 0) first.</summary>
     public List<StockBatchEntity> Batches { get; set; } = [];
 }
@@ -21,7 +28,7 @@ public sealed class StockBatchEntity
     public DateOnly? ExpiresOn { get; set; }
 }
 
-public enum StockMovementReason { Sale = 1, Refill = 2, Ejection = 3, Correction = 4 }
+public enum StockMovementReason { Sale = 1, Refill = 2, Ejection = 3, Correction = 4, ChannelRemoved = 5 }
 
 /// <summary>Append-only log of every stock change: what the backoffice syncs and audits.</summary>
 public sealed class StockMovementEntity

@@ -23,7 +23,7 @@ public class ManagerTests
         Assert.Equal(0, manager.SelectedMachine);
         Assert.True(manager.IsDoorOpen);
         Assert.Equal(15, manager.Trays[0].Tray);                  // highest tray holding channels first
-        Assert.Equal([16, 17, 18], manager.EmptyTrays.Select(t => t.Tray));   // empty trays are not drawn
+        Assert.DoesNotContain(manager.Trays, t => t.Tray > 15);   // empty trays are not drawn
         var tray12 = manager.Trays.Single(t => t.Tray == 12);
         Assert.Equal(2, tray12.Cells.Count);
         Assert.Equal("Chips nature", tray12.Cells[0].Name);
@@ -72,7 +72,18 @@ public class ManagerTests
         k.Sim.Machines!.SetDoor(0, open: true);
         var manager = (ManagerViewModel)k.Shell.Current;
 
-        manager.EmptyTrays.Single(t => t.Tray == 16).AddChannelCommand.Execute(null);
+        k.Sim.Channels!.Plug(A(16, 0));                            // spiral physically plugged on tray 16
+        await manager.DetectChannelsCommand.ExecuteAsync(null);
+        var changes = Assert.IsType<LayoutChangesViewModel>(k.Shell.Overlay);
+        Assert.False(changes.HasRemoved);
+        Assert.Contains("6", changes.Trays.Single().Title);
+        Assert.Equal("–", changes.Trays.Single().Before);
+        Assert.Equal("1", changes.Trays.Single().After);
+        await changes.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("Nouvelle configuration des voies enregistrée.", manager.StatusText);
+        Assert.Equal(16, manager.Trays[0].Tray);
+
+        manager.OpenChannel(A(16, 0));
         var editor = Assert.IsType<ChannelEditorViewModel>(k.Shell.Overlay);
         Assert.Equal(A(16, 0), editor.Address);
         editor.SelectLetterCommand.Execute("E");
@@ -86,6 +97,47 @@ public class ManagerTests
 
         await using var db = await k.Services.GetRequiredService<IDbContextFactory<VendingDbContext>>().CreateDbContextAsync();
         Assert.Equal(3, await db.StockMovements.Where(m => m.Reason == StockMovementReason.Refill).SumAsync(m => m.Delta));
+    }
+
+    [Fact]
+    public async Task Detection_without_differences_changes_nothing()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.OpenManager(0);
+        var manager = (ManagerViewModel)k.Shell.Current;
+        Assert.True(manager.CanDetectChannels);
+
+        await manager.DetectChannelsCommand.ExecuteAsync(null);
+
+        Assert.Null(k.Shell.Overlay);
+        Assert.Equal("Aucune différence : les voies branchées correspondent.", manager.StatusText);
+    }
+
+    [Fact]
+    public async Task Unplugged_channel_is_listed_with_its_products_and_cleared_only_when_applied()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.OpenManager(0);
+        var manager = (ManagerViewModel)k.Shell.Current;
+        var before = k.Context.Inventory[A(11, 0)].Batches.Sum(b => b.Quantity);
+        k.Sim.Channels!.Unplug(A(11, 0));
+
+        await manager.DetectChannelsCommand.ExecuteAsync(null);
+        var changes = Assert.IsType<LayoutChangesViewModel>(k.Shell.Overlay);
+        var removed = Assert.Single(changes.Removed);
+        Assert.Contains($"{before} × ", removed.Content);
+        Assert.Contains(A(11, 0), k.Context.Inventory.Channels.Select(c => c.Address));   // not yet
+
+        changes.CancelCommand.Execute(null);
+        Assert.Contains(A(11, 0), k.Context.Inventory.Channels.Select(c => c.Address));
+
+        await manager.DetectChannelsCommand.ExecuteAsync(null);
+        await ((LayoutChangesViewModel)k.Shell.Overlay!).ApplyCommand.ExecuteAsync(null);
+
+        Assert.DoesNotContain(A(11, 0), k.Context.Inventory.Channels.Select(c => c.Address));
+        await using var db = await k.Services.GetRequiredService<IDbContextFactory<VendingDbContext>>().CreateDbContextAsync();
+        Assert.Equal(-before, await db.StockMovements.Where(m => m.Reason == StockMovementReason.ChannelRemoved).SumAsync(m => m.Delta));
+        Assert.Equal(1, await db.Channels.CountAsync(c => !c.IsPresent));
     }
 
     [Fact]

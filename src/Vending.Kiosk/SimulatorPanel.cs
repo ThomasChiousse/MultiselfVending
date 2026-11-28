@@ -63,6 +63,25 @@ public sealed class SimulatorPanel : Window
             }
         }
 
+        if (sims.Channels is { } layout)
+        {
+            root.Children.Add(Header("Voies branchées (Détecter les voies)"));
+            var machine = new ComboBox { Margin = new Thickness(4), ItemsSource = new[] { 0, 1, 2, 3 }, SelectedIndex = 0 };
+            var tray = new ComboBox { Margin = new Thickness(4), ItemsSource = Enumerable.Range(1, 8).ToList(), SelectedIndex = 0 };
+            var channel = new ComboBox { Margin = new Thickness(4), ItemsSource = Enumerable.Range(1, 10).ToList(), SelectedIndex = 0 };
+            var row = new WrapPanel();
+            row.Children.Add(new TextBlock { Text = "Machine / plateau / voie", VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(machine);
+            row.Children.Add(tray);
+            row.Children.Add(channel);
+            root.Children.Add(row);
+            ChannelAddress Selected() => new((int)machine.SelectedItem, (int)tray.SelectedItem + 10, (int)channel.SelectedItem - 1);
+            var buttons = new WrapPanel();
+            buttons.Children.Add(Btn("Brancher", () => { layout.Plug(Selected()); Log($"Voie {Selected()} branchée"); }));
+            buttons.Children.Add(Btn("Débrancher", () => { layout.Unplug(Selected()); Log($"Voie {Selected()} débranchée"); }));
+            root.Children.Add(buttons);
+        }
+
         if (sims.Dispenser is { } dispenser)
         {
             root.Children.Add(Header("Distributeur"));

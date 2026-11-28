@@ -27,6 +27,7 @@ public sealed class SimulatorDevices
     public SimulatedPaymentTerminal? Terminal { get; init; }
     public SimulatedCoinChanger? CoinChanger { get; init; }
     public SimulatedMachines? Machines { get; init; }
+    public SimulatedChannelLayout? Channels { get; init; }
     public bool Any => Dispenser is not null || Terminal is not null || CoinChanger is not null;
 }
 
@@ -75,12 +76,15 @@ public static class KioskComposition
         // --- dispensing --------------------------------------------------------------------------------
         SimulatedDispenser? simDispenser = null;
         SimulatedMachines? simMachines = null;
+        SimulatedChannelLayout? simChannels = null;
         var machineNumbers = options.Jsd.MachinesOrDefault.Select(m => m.Number).ToList();
         if (options.Jsd.Port.Equals(Simulator, StringComparison.OrdinalIgnoreCase))
         {
             simMachines = new SimulatedMachines(machineNumbers,
                 string.IsNullOrWhiteSpace(sim.MachineStateFile) ? null : Path.Combine(AppContext.BaseDirectory, sim.MachineStateFile));
             services.AddSingleton<Hardware.Abstractions.Machines.IMachineMonitor>(simMachines);
+            simChannels = new SimulatedChannelLayout();
+            services.AddSingleton<Hardware.Abstractions.Machines.IChannelDetector>(simChannels);
             simDispenser = new SimulatedDispenser(new SimulatedDispenserOptions
             {
                 FallDuration = TimeSpan.FromMilliseconds(sim.FallMilliseconds),
@@ -96,6 +100,7 @@ public static class KioskComposition
             services.AddSingleton(_ => new DispenseTokens());
             services.AddSingleton<Hardware.Abstractions.Machines.IMachineMonitor>(sp =>
                 new JofemarMachineMonitor(sp.GetRequiredService<VisionClient>(), machineNumbers));
+            services.AddSingleton<Hardware.Abstractions.Machines.IChannelDetector>(sp => new JofemarChannelDetector(sp.GetRequiredService<VisionClient>()));
             services.AddSingleton<IDispenser>(sp => new JofemarDispenser(
                 sp.GetRequiredService<VisionClient>(), sp.GetRequiredService<DispenseTokens>(),
                 new JofemarDispenserOptions
@@ -157,7 +162,7 @@ public static class KioskComposition
             }
         }
 
-        services.AddSingleton(new SimulatorDevices { Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger, Machines = simMachines });
+        services.AddSingleton(new SimulatorDevices { Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger, Machines = simMachines, Channels = simChannels });
         services.AddSingleton<KioskStartup>();
         return services;
     }

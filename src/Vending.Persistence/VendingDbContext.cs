@@ -124,6 +124,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
         {
             e.ToTable("Channels");
             e.HasIndex(x => new { x.Machine, x.Tray, x.Channel }).IsUnique();
+            e.Property(x => x.IsPresent).HasDefaultValue(true);
             e.HasMany(x => x.Batches).WithOne().HasForeignKey(s => s.ChannelId);
         });
         b.Entity<StockBatchEntity>(e =>

@@ -567,3 +567,24 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128224704_AddChannelPresence'
+)
+BEGIN
+    ALTER TABLE [Channels] ADD [IsPresent] bit NOT NULL DEFAULT CAST(1 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128224704_AddChannelPresence'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261128224704_AddChannelPresence', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
