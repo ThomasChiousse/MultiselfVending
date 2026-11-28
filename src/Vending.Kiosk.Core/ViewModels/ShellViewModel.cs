@@ -189,6 +189,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     {
         Touch();
         Cart = new Cart(Context.Pricing);
+        Cart.Changed += LogCartChange;
         WantsReceipt = Context.Options.Receipt.PrintByDefault;
         Context.Log?.OrderStarted();
         Current = new CatalogViewModel(this);
@@ -270,6 +271,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
 
     public void StartSale(PaymentMethod method)
     {
+        if (Cart is { } cart)
+        {
+            var units = cart.RequestedUnits().Values.Sum();
+            Context.Log?.PaymentChosen(method, cart.TotalInclVat, units, WantsReceipt);
+        }
         CloseOverlay();
         var sale = new SaleViewModel(this, method);
         Current = sale;
@@ -299,6 +305,25 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     }
 
     public Product? Product(int id) => Context.Catalog.FindProduct(id);
+
+    private void LogCartChange(CartChange change)
+    {
+        if (Context.Log is not { } log || Cart is null) return;
+        var delta = change.Delta.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);
+        var total = Cart.TotalInclVat;
+        switch (change.Line)
+        {
+            case ProductLine p:
+                var name = p.Product.Name.ToString();
+                log.CartProduct(delta, name, p.Product.Id, change.QuantityNow, p.Price.Final, total);
+                break;
+            case MenuLine m:
+                var choices = string.Join(", ", m.Choices.Select(c => c.Product.Name.ToString()));
+                var menu = m.Menu.Name.ToString();
+                log.CartMenu(delta, menu, m.Menu.Id, choices, m.Price, total);
+                break;
+        }
+    }
 
     public void Dispose()
     {

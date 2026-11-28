@@ -114,11 +114,14 @@ public sealed partial class JofemarDispenser : IDispenser
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(_options.MaxDispenseDuration);
         var leftReported = false;
+        var started = Environment.TickCount64;
         try
         {
             while (true)
             {
                 var r = await reports.ReadAsync(timeout.Token).ConfigureAwait(false);
+                var elapsed = Environment.TickCount64 - started;
+                LogStatus(token, (int)r.State, r.State, r.Detail is { } d ? (int)d : null, r.Detail, elapsed);
                 if (!leftReported && r.State.ProductLeftChannel())
                 {
                     leftReported = true;
@@ -142,6 +145,9 @@ public sealed partial class JofemarDispenser : IDispenser
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Token {Token} on {Channel}: {State} / {Detail}")]
     private partial void LogFinal(string token, Vending.Domain.Stock.ChannelAddress channel, DispenseState state, DispenseDetail? detail);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Op 204 token {Token}: state {StateCode} {State}, detail {DetailCode} {Detail} (+{Elapsed} ms)")]
+    private partial void LogStatus(string token, int stateCode, DispenseState state, int? detailCode, DispenseDetail? detail, long elapsed);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Token {Token}: no final status, outcome unknown")]
     private partial void LogTimeout(string token);

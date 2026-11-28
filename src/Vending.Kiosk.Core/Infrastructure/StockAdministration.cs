@@ -76,43 +76,85 @@ public sealed class StockAdministration(InventoryStore store, IDispenser dispens
     {
         ArgumentNullException.ThrowIfNull(diff);
         await store.ApplyLayoutAsync(diff.Added, diff.Removed.Select(r => r.Address)).ConfigureAwait(false);
+        foreach (var r in diff.Removed)
+        {
+            var content = Describe(r.Content);
+            context.Log?.ChannelUnplugged(r.Address, content);
+        }
+        foreach (var a in diff.Added) context.Log?.ChannelPlugged(a);
         foreach (var t in diff.Trays) context.Log?.TrayLayoutChanged(t.Machine, t.Tray, string.Join(" ", t.Before), string.Join(" ", t.After));
         await ReloadAsync().ConfigureAwait(false);
     }
 
     public async Task LoadAtBackAsync(ChannelAddress channel, int productId, int quantity, DateOnly? expiresOn)
     {
+        var before = UnitsOf(channel, productId);
         await store.LoadAtBackAsync(channel, new StockBatch(productId, quantity, expiresOn)).ConfigureAwait(false);
-        context.Log?.StockLoaded(channel, productId, quantity, expiresOn);
         await ReloadAsync().ConfigureAwait(false);
+        var name = NameOf(productId);
+        var after = UnitsOf(channel, productId);
+        context.Log?.StockLoaded(channel, quantity, name, productId, expiresOn, before, after);
     }
 
     public async Task SetQuantityAsync(ChannelAddress channel, int batchIndex, int quantity)
     {
+        var batch = BatchAt(channel, batchIndex);
+        var before = batch is null ? 0 : UnitsOf(channel, batch.ProductId);
         await store.SetBatchQuantityAsync(channel, batchIndex, quantity).ConfigureAwait(false);
-        context.Log?.StockQuantity(channel, batchIndex, quantity);
         await ReloadAsync().ConfigureAwait(false);
+        if (batch is null) return;
+        var delta = (quantity - batch.Quantity).ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);
+        var name = NameOf(batch.ProductId);
+        var after = UnitsOf(channel, batch.ProductId);
+        var number = batchIndex + 1;
+        context.Log?.StockQuantity(channel, delta, name, batch.ProductId, number, before, after);
     }
 
     public async Task SetExpiryAsync(ChannelAddress channel, int batchIndex, DateOnly? expiresOn)
     {
+        var batch = BatchAt(channel, batchIndex);
         await store.SetBatchExpiryAsync(channel, batchIndex, expiresOn).ConfigureAwait(false);
-        context.Log?.StockExpiry(channel, batchIndex, expiresOn);
         await ReloadAsync().ConfigureAwait(false);
+        if (batch is null) return;
+        var name = NameOf(batch.ProductId);
+        context.Log?.StockExpiry(channel, batch.Quantity, name, batch.ProductId, batch.ExpiresOn, expiresOn);
     }
 
     public async Task RemoveBatchAsync(ChannelAddress channel, int batchIndex)
     {
+        var batch = BatchAt(channel, batchIndex);
+        var before = batch is null ? 0 : UnitsOf(channel, batch.ProductId);
         await store.RemoveBatchAsync(channel, batchIndex).ConfigureAwait(false);
-        context.Log?.StockRemoved(channel, batchIndex);
         await ReloadAsync().ConfigureAwait(false);
+        if (batch is null) return;
+        var name = NameOf(batch.ProductId);
+        var after = UnitsOf(channel, batch.ProductId);
+        context.Log?.StockRemoved(channel, batch.Quantity, name, batch.ProductId, before, after);
     }
 
     public async Task ClearAsync(ChannelAddress channel)
     {
+        var content = Describe(Find(channel)?.Batches ?? []);
         await store.ClearAsync(channel).ConfigureAwait(false);
-        context.Log?.StockCleared(channel);
+        context.Log?.StockCleared(channel, content);
         await ReloadAsync().ConfigureAwait(false);
+    }
+
+    private ChannelStock? Find(ChannelAddress channel) => context.Inventory.Channels.FirstOrDefault(c => c.Address == channel);
+
+    private StockBatch? BatchAt(ChannelAddress channel, int index) =>
+        Find(channel)?.Batches is { } b && index >= 0 && index < b.Count ? b[index] : null;
+
+    /// <summary>Units of this product in the channel (all batches).</summary>
+    private int UnitsOf(ChannelAddress channel, int productId) =>
+        Find(channel)?.Batches.Where(b => b.ProductId == productId).Sum(b => b.Quantity) ?? 0;
+
+    private string NameOf(int productId) => context.Catalog.FindProduct(productId)?.Name.ToString() ?? "?";
+
+    private string Describe(IEnumerable<StockBatch> batches)
+    {
+        var text = string.Join(", ", batches.Select(b => $"{b.Quantity} × {NameOf(b.ProductId)}"));
+        return text.Length == 0 ? "empty" : text;
     }
 
     public async Task SetBlockedAsync(ChannelAddress channel, bool blocked)
@@ -128,7 +170,7 @@ public sealed class StockAdministration(InventoryStore store, IDispenser dispens
     /// </summary>
     public async Task<DispenseResult> DispenseOneAsync(ChannelAddress channel, CancellationToken cancellationToken = default)
     {
-        var product = context.Inventory.Channels.FirstOrDefault(c => c.Address == channel)?.Front?.ProductId;
+        var product = Find(channel)?.Front?.ProductId;
         var info = product is { } id ? context.DispenseInfo(id) : new Application.Dispensing.ProductDispenseInfo(false);
         var observer = new LeftObserver();
         var result = await dispenser.DispenseAsync(
@@ -136,7 +178,8 @@ public sealed class StockAdministration(InventoryStore store, IDispenser dispens
             observer, cancellationToken).ConfigureAwait(false);
         if (observer.Left || result.Outcome == DispenseOutcome.Delivered)
             await store.RecordEjectionAsync(channel, CancellationToken.None).ConfigureAwait(false);
-        context.Log?.TestDispense(channel, result.Outcome, result.Detail);
+        var name = product is { } p ? NameOf(p) : "empty channel";
+        context.Log?.TestDispense(channel, name, result.Outcome, result.Detail);
         await ReloadAsync().ConfigureAwait(false);
         return result;
     }

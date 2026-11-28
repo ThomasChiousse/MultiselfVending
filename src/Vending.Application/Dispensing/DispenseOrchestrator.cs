@@ -16,7 +16,7 @@ public sealed class DispenseOrchestratorOptions
 }
 
 /// <summary>How a product must be dispensed.</summary>
-public sealed record ProductDispenseInfo(bool HeavyOrFragile, DispenseSettings? Settings = null);
+public sealed record ProductDispenseInfo(bool HeavyOrFragile, DispenseSettings? Settings = null, string? Name = null);
 
 public sealed record DispenseAttempt(Guid Id, int ProductId, ChannelAddress Channel, DispenseResult? Result, bool LeftChannel)
 {
@@ -147,7 +147,7 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
                 var info = productInfo(step.ProductId);
                 var observer = new StepObserver(id, journal, () =>
                 {
-                    lock (stockLock) TakeFront(inventory[step.Channel], step.ProductId);
+                    lock (stockLock) TakeFront(inventory, step.Channel, step.ProductId, info.Name);
                     gate.TrySetResult(true);
                 });
 
@@ -181,8 +181,11 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
         }
     }
 
-    private void TakeFront(ChannelStock channel, int expectedProduct)
+    private void TakeFront(Inventory inventory, ChannelAddress address, int expectedProduct, string? name)
     {
+        var channel = inventory[address];
+        var channelBefore = UnitsOf(channel, expectedProduct);
+        var totalBefore = inventory.Channels.Sum(c => UnitsOf(c, expectedProduct));
         if (channel.Front is null)
         {
             LogStockMismatch(channel.Address, expectedProduct, null);
@@ -190,7 +193,13 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
         }
         var taken = channel.RemoveFront();
         if (taken.ProductId != expectedProduct) LogStockMismatch(channel.Address, expectedProduct, taken.ProductId);
+        var channelAfter = UnitsOf(channel, expectedProduct);
+        var totalAfter = inventory.Channels.Sum(c => UnitsOf(c, expectedProduct));
+        LogStock(name ?? "?", expectedProduct, address, channelBefore, channelAfter, totalBefore, totalAfter);
     }
+
+    private static int UnitsOf(ChannelStock channel, int productId) =>
+        channel.Batches.Where(b => b.ProductId == productId).Sum(b => b.Quantity);
 
     private sealed class StepObserver(Guid id, IDispenseJournal journal, Action onLeft) : IDispenseObserver
     {
@@ -208,6 +217,9 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Dispense round {Round}: {Count} unit(s)")]
     private partial void LogRound(int round, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Dispensed {Product} (#{ProductId}) from {Channel}: channel {ChannelBefore} → {ChannelAfter}, all machines {TotalBefore} → {TotalAfter}")]
+    private partial void LogStock(string product, int productId, ChannelAddress channel, int channelBefore, int channelAfter, int totalBefore, int totalAfter);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Product {ProductId} not dispensed from {Channel}: {Detail}")]
     private partial void LogNotDispensed(int productId, ChannelAddress channel, string detail);

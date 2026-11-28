@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Vending.Kiosk.Core.Composition;
@@ -18,7 +19,8 @@ internal sealed class Kiosk : IAsyncDisposable
     public KioskContext Context { get; private set; } = null!;
     public IServiceProvider Services => _services;
 
-    public static async Task<Kiosk> StartAsync(TimeProvider? clock = null, Dictionary<string, string?>? overrides = null)
+    public static async Task<Kiosk> StartAsync(TimeProvider? clock = null, Dictionary<string, string?>? overrides = null,
+        Microsoft.Extensions.Logging.ILoggerProvider? logs = null)
     {
         var k = new Kiosk();
         var settings = new Dictionary<string, string?>
@@ -40,7 +42,10 @@ internal sealed class Kiosk : IAsyncDisposable
         foreach (var (key, value) in overrides ?? []) settings[key] = value;
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 
-        var services = new ServiceCollection().AddLogging().AddKiosk(config);
+        var services = new ServiceCollection().AddLogging(b =>
+        {
+            if (logs is not null) b.AddProvider(logs);
+        }).AddKiosk(config);
         if (clock is not null) services.AddSingleton(clock);
         k._services = services.BuildServiceProvider();
         k.Sim = k._services.GetRequiredService<SimulatorDevices>();

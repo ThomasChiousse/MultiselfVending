@@ -15,6 +15,15 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Order started")]
     public static partial void OrderStarted(this ILogger logger);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Cart: {Delta} × {Product} (#{ProductId}) → {Quantity} in cart at {UnitPrice} € — cart total {Total} €")]
+    public static partial void CartProduct(this ILogger logger, string delta, string product, int productId, int quantity, decimal unitPrice, decimal total);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Cart: {Delta} menu {Menu} (#{MenuId}) [{Choices}] at {Price} € — cart total {Total} €")]
+    public static partial void CartMenu(this ILogger logger, string delta, string menu, int menuId, string choices, decimal price, decimal total);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Payment method chosen: {Method} for {Total} € ({Units} unit(s), receipt {Receipt})")]
+    public static partial void PaymentChosen(this ILogger logger, Vending.Application.Sales.PaymentMethod method, decimal total, int units, bool receipt);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Back to home screen ({Reason})")]
     public static partial void BackHome(this ILogger logger, string reason);
 
@@ -39,20 +48,26 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Manager: machine {Machine} setpoint {Setpoint} °C, cooling {Cooling}")]
     public static partial void TemperatureSet(this ILogger logger, int machine, decimal setpoint, string cooling);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} +{Quantity} × product {ProductId} behind (best before {ExpiresOn})")]
-    public static partial void StockLoaded(this ILogger logger, ChannelAddress channel, int productId, int quantity, DateOnly? expiresOn);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} +{Quantity} × {Product} (#{ProductId}) loaded behind, best before {ExpiresOn} — {Product} in channel: {Before} → {After}")]
+    public static partial void StockLoaded(this ILogger logger, ChannelAddress channel, int quantity, string product, int productId, DateOnly? expiresOn, int before, int after);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} batch {Index} quantity set to {Quantity}")]
-    public static partial void StockQuantity(this ILogger logger, ChannelAddress channel, int index, int quantity);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} {Delta} × {Product} (#{ProductId}, batch {Batch}) — {Product} in channel: {Before} → {After}")]
+    public static partial void StockQuantity(this ILogger logger, ChannelAddress channel, string delta, string product, int productId, int batch, int before, int after);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} batch {Index} best before set to {ExpiresOn}")]
-    public static partial void StockExpiry(this ILogger logger, ChannelAddress channel, int index, DateOnly? expiresOn);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} {Quantity} × {Product} (#{ProductId}) best before {Old} → {New}")]
+    public static partial void StockExpiry(this ILogger logger, ChannelAddress channel, int quantity, string product, int productId, DateOnly? old, DateOnly? @new);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} batch {Index} removed")]
-    public static partial void StockRemoved(this ILogger logger, ChannelAddress channel, int index);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} -{Quantity} × {Product} (#{ProductId}) removed — {Product} in channel: {Before} → {After}")]
+    public static partial void StockRemoved(this ILogger logger, ChannelAddress channel, int quantity, string product, int productId, int before, int after);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} emptied")]
-    public static partial void StockCleared(this ILogger logger, ChannelAddress channel);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} emptied (was: {Content})")]
+    public static partial void StockCleared(this ILogger logger, ChannelAddress channel, string content);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Manager: {Channel} unplugged, stock cleared (was: {Content})")]
+    public static partial void ChannelUnplugged(this ILogger logger, ChannelAddress channel, string content);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} plugged (new, empty)")]
+    public static partial void ChannelPlugged(this ILogger logger, ChannelAddress channel);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Manager: {Channel} blocked = {Blocked}")]
     public static partial void ChannelBlocked(this ILogger logger, ChannelAddress channel, bool blocked);
@@ -60,6 +75,6 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Manager: channel layout machine {Machine} tray {Tray}: before [{Before}] → after [{After}]")]
     public static partial void TrayLayoutChanged(this ILogger logger, int machine, int tray, string before, string after);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: test dispense on {Channel}: {Outcome} ({Detail})")]
-    public static partial void TestDispense(this ILogger logger, ChannelAddress channel, Vending.Hardware.Abstractions.Dispensing.DispenseOutcome outcome, string detail);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Manager: test dispense on {Channel} ({Product}): {Outcome} ({Detail})")]
+    public static partial void TestDispense(this ILogger logger, ChannelAddress channel, string product, Vending.Hardware.Abstractions.Dispensing.DispenseOutcome outcome, string detail);
 }

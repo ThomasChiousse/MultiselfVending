@@ -51,7 +51,7 @@ public sealed class KioskContext
     public PriceCalculator Pricing => new(Options.Features.HappyHours ? Catalog.HappyHours : [], Clock);
 
     public ProductDispenseInfo DispenseInfo(int productId) =>
-        Catalog.FindProduct(productId) is { } p ? new ProductDispenseInfo(p.IsHeavyOrFragile, p.DispenseOverride) : new ProductDispenseInfo(false);
+        Catalog.FindProduct(productId) is { } p ? new ProductDispenseInfo(p.IsHeavyOrFragile, p.DispenseOverride, p.Name.ToString()) : new ProductDispenseInfo(false);
 
     /// <summary>True when the cart's units plus <paramref name="extra"/> can all be dispensed right now.</summary>
     public bool CanServe(Cart cart, IEnumerable<int> extra)
