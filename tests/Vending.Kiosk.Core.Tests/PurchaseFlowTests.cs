@@ -90,7 +90,7 @@ public class PurchaseFlowTests
     }
 
     [Fact]
-    public async Task Menu_with_supplement_and_optional_dessert()
+    public async Task Menu_with_supplement_needs_every_step()
     {
         await using var k = await Kiosk.StartAsync();
         k.Shell.StartOrder();
@@ -100,11 +100,14 @@ public class PurchaseFlowTests
         Assert.False(builder.ConfirmCommand.CanExecute(null));
         builder.ToggleCommand.Execute(builder.Steps[0].Options.Single(o => o.Name == "Salade César"));       // +0.50
         builder.ToggleCommand.Execute(builder.Steps[1].Options.Single(o => o.Name == "Boisson énergisante 25 cl")); // +0.50
-        Assert.True(builder.ConfirmCommand.CanExecute(null));                                                 // dessert optional
+        Assert.False(builder.ConfirmCommand.CanExecute(null));                                                // dessert still missing
+        Assert.False(builder.Steps[2].Options.Single(o => o.Name == "Yaourt aux fruits").IsAvailable);     // blocked by the expired one
+        builder.ToggleCommand.Execute(builder.Steps[2].Options.Single(o => o.Name == "Tarte au citron"));     // +0.30
+        Assert.True(builder.ConfirmCommand.CanExecute(null));
         builder.ConfirmCommand.Execute(null);
 
         Assert.Null(k.Shell.Overlay);
-        Assert.Equal(9.50m, k.Shell.Cart!.TotalInclVat);
+        Assert.Equal(9.80m, k.Shell.Cart!.TotalInclVat);                                                      // 8.50 + 0.50 + 0.50 + 0.30
         Assert.Equal("Formule midi", k.Catalog.Cart.Lines.Single().Label);
     }
 

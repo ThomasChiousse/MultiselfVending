@@ -44,7 +44,7 @@ public sealed class PersistenceTests : IDisposable
         });
         db.Channels.Add(new ChannelEntity
         {
-            Machine = 0, Tray = 11, Channel = 0, Capacity = 10,
+            Machine = 0, Tray = 11, Channel = 0,
             Batches = [new StockBatchEntity { Position = 0, ProductId = 10, Quantity = 2, ExpiresOn = Today.AddDays(3) },
                        new StockBatchEntity { Position = 1, ProductId = 11, Quantity = 4 }],
         });

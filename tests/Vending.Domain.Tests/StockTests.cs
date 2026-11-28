@@ -36,11 +36,10 @@ public class StockTests
     [Fact]
     public void Refill_appends_behind_and_merges_identical_batches()
     {
-        var channel = new ChannelStock(A(11, 1), [new(1, 2, Today)], capacity: 8);
+        var channel = new ChannelStock(A(11, 1), [new(1, 2, Today)]);
         channel.LoadAtBack(new(1, 3, Today));
         channel.LoadAtBack(new(2, 3, null));
         Assert.Equal([new StockBatch(1, 5, Today), new StockBatch(2, 3, null)], channel.Batches);
-        Assert.Throws<InvalidOperationException>(() => channel.LoadAtBack(new(2, 1, null)));
     }
 
     [Fact]

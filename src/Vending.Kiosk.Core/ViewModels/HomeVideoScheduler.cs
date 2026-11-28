@@ -2,7 +2,7 @@ namespace Vending.Kiosk.Core.ViewModels;
 
 /// <summary>
 /// Home-screen videos: after <c>SecondsBetweenVideos</c> on the home screen, asks the view to play the next video
-/// (in its own window); when it ends, waits again before the next one. Tapping the video starts an order.
+/// (in its own window); when it ends, waits again before the next one. Tapping the video closes it.
 /// Leaving the home screen stops the schedule.
 /// </summary>
 public sealed class HomeVideoScheduler : IDisposable
@@ -37,12 +37,16 @@ public sealed class HomeVideoScheduler : IDisposable
         if (_shell.IsHome) Arm();
     }
 
-    /// <summary>The customer touched the video: stop it and let them order.</summary>
+    /// <summary>
+    /// The customer touched the video: close it and show the home screen (to order, log in, or see the account
+    /// tutorial). If they stay idle there, the next video comes after the usual pause.
+    /// </summary>
     public void VideoTapped()
     {
         IsPlaying = false;
         StopRequested?.Invoke(this, EventArgs.Empty);
-        _shell.StartOrder();
+        _shell.Touch();
+        if (_shell.IsHome) Arm();
     }
 
     private void OnShellChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

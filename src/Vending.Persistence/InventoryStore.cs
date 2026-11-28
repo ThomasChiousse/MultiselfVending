@@ -13,8 +13,8 @@ public sealed class InventoryStore(IDbContextFactory<VendingDbContext> contexts,
         var channels = await db.Channels.AsNoTracking().Include(c => c.Batches).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new Inventory(channels.Select(c => new ChannelStock(
             new ChannelAddress(c.Machine, c.Tray, c.Channel),
-            c.Batches.OrderBy(b => b.Position).Select(b => new StockBatch(b.ProductId, b.Quantity, b.ExpiresOn)),
-            c.Capacity) { IsBlocked = c.IsBlocked }));
+            c.Batches.OrderBy(b => b.Position).Select(b => new StockBatch(b.ProductId, b.Quantity, b.ExpiresOn)))
+        { IsBlocked = c.IsBlocked }));
     }
 
     /// <summary>Operator refill: units go behind what is already in the channel. Clears the blocked flag.</summary>

@@ -13,7 +13,7 @@
         <ItemsControl ItemsSource="{Binding Steps}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <StackPanel Margin="0,0,0,26" Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisible}}">
+              <StackPanel Margin="0,0,0,26">
                 <TextBlock Text="{Binding Name}" FontSize="28" FontWeight="ExtraBold" Foreground="{StaticResource C4}" />
                 <TextBlock Text="{Binding Hint}" FontSize="18" Foreground="{StaticResource Muted}" Margin="0,2,0,10" />
                 <ItemsControl ItemsSource="{Binding Options}">

@@ -15,17 +15,13 @@ public sealed class ChannelStock
 {
     private readonly List<StockBatch> _batches;
 
-    public ChannelStock(ChannelAddress address, IEnumerable<StockBatch>? batches = null, int? capacity = null)
+    public ChannelStock(ChannelAddress address, IEnumerable<StockBatch>? batches = null)
     {
         Address = address;
-        Capacity = capacity;
         _batches = (batches ?? []).Where(b => b.Quantity > 0).ToList();
-        if (Capacity is { } c && TotalUnits > c)
-            throw new ArgumentException($"Channel {address} holds {TotalUnits} units but its capacity is {c}.", nameof(batches));
     }
 
     public ChannelAddress Address { get; }
-    public int? Capacity { get; }
 
     /// <summary>Out of service (fault, failed dispense...). Set by the dispense orchestrator, cleared by a refill or reset.</summary>
     public bool IsBlocked { get; set; }
@@ -62,8 +58,6 @@ public sealed class ChannelStock
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (batch.Quantity <= 0) throw new ArgumentOutOfRangeException(nameof(batch), "Quantity must be positive.");
-        if (Capacity is { } c && TotalUnits + batch.Quantity > c)
-            throw new InvalidOperationException($"Channel {Address} would exceed its capacity of {c}.");
         if (_batches.Count > 0 && _batches[^1] is var last && last.ProductId == batch.ProductId && last.ExpiresOn == batch.ExpiresOn)
             _batches[^1] = last with { Quantity = last.Quantity + batch.Quantity };
         else
@@ -87,5 +81,5 @@ public sealed class ChannelStock
         IsBlocked = false;
     }
 
-    public ChannelStock Clone() => new(Address, _batches, Capacity) { IsBlocked = IsBlocked };
+    public ChannelStock Clone() => new(Address, _batches) { IsBlocked = IsBlocked };
 }

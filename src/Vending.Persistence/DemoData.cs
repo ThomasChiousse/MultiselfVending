@@ -46,13 +46,13 @@ public static class DemoData
         });
         db.Menus.Add(new MenuEntity
         {
-            Id = 1, Name = T("Formule midi", "Lunch deal"), Description = T("Plat + boisson + dessert au choix", "Main + drink + optional dessert"),
+            Id = 1, Name = T("Formule midi", "Lunch deal"), Description = T("Plat + boisson + dessert", "Main + drink + dessert"),
             PriceInclVat = 8.50m,
             Steps =
             [
                 new MenuStepEntity { Id = 1, Name = T("Plat", "Main"), SortOrder = 0, Options = [Opt(30), Opt(31, 0.50m), Opt(32)] },
                 new MenuStepEntity { Id = 2, Name = T("Boisson", "Drink"), SortOrder = 1, Options = [Opt(10), Opt(11), Opt(12, 0.50m)] },
-                new MenuStepEntity { Id = 3, Name = T("Dessert", "Dessert"), SortOrder = 2, MinChoices = 0, MaxChoices = 1, Options = [Opt(40), Opt(41, 0.30m)] },
+                new MenuStepEntity { Id = 3, Name = T("Dessert", "Dessert"), SortOrder = 2, Options = [Opt(40), Opt(41, 0.30m)] },
             ],
         });
 
@@ -88,7 +88,7 @@ public static class DemoData
 
     private static ChannelEntity Ch(int tray, int channel, params (int Product, int Qty, DateOnly? Expires)[] batches) => new()
     {
-        Machine = 0, Tray = tray, Channel = channel, Capacity = 10,
+        Machine = 0, Tray = tray, Channel = channel,
         Batches = batches.Select((b, i) => new StockBatchEntity { Position = i, ProductId = b.Product, Quantity = b.Qty, ExpiresOn = b.Expires }).ToList(),
     };
 }

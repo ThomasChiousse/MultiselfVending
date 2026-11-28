@@ -17,14 +17,20 @@ public sealed class Menu
     public required IReadOnlyList<MenuStep> Steps { get; init; }
 }
 
-/// <summary>One choice the customer makes, e.g. "Boisson". MinChoices = 0 makes the step optional.</summary>
+/// <summary>One choice the customer makes, e.g. "Boisson". Every step is required: at least one choice.</summary>
 public sealed class MenuStep
 {
+    private readonly int _minChoices = 1;
+    private readonly int _maxChoices = 1;
+
     public required int Id { get; init; }
     public required LocalizedText Name { get; init; }
     public int SortOrder { get; init; }
-    public int MinChoices { get; init; } = 1;
-    public int MaxChoices { get; init; } = 1;
+
+    /// <summary>At least 1 (a value below is raised to 1: menus have no optional step).</summary>
+    public int MinChoices { get => _minChoices; init => _minChoices = Math.Max(1, value); }
+
+    public int MaxChoices { get => Math.Max(_maxChoices, _minChoices); init => _maxChoices = value; }
     public required IReadOnlyList<MenuOption> Options { get; init; }
 }
 

@@ -38,7 +38,7 @@ public class HomeAndThanksTests
     }
 
     [Fact]
-    public async Task Videos_play_every_30_seconds_on_the_home_screen_and_a_tap_starts_an_order()
+    public async Task Videos_play_every_30_seconds_on_the_home_screen_only()
     {
         var clock = Clock();
         await using var k = await Kiosk.StartAsync(clock);
@@ -59,7 +59,8 @@ public class HomeAndThanksTests
 
         videos.VideoTapped();
         Assert.Equal(1, stops);
-        Assert.IsType<CatalogViewModel>(k.Shell.Current);
+        Assert.True(k.Shell.IsHome);
+        k.Shell.StartOrder();
         Kiosk.Tick(clock, 60);
         Assert.Equal(2, played.Count);                       // no video while ordering
     }
@@ -87,14 +88,27 @@ public class HomeAndThanksTests
     }
 
     [Fact]
-    public async Task Optional_menu_step_without_anything_available_is_hidden()
+    public async Task Menu_disappears_when_one_of_its_steps_has_nothing_left()
     {
         await using var k = await Kiosk.StartAsync();
-        k.Context.Inventory[new ChannelAddress(0, 15, 1)].Reset([]);         // no tart, yoghurt blocked
+        k.Context.Inventory[new ChannelAddress(0, 15, 1)].Reset([]);         // no tart, yoghurt blocked: no dessert
         k.Shell.StartOrder();
-        k.Catalog.MenuEntries.Single().OpenCommand.Execute(null);
-        var builder = (MenuBuilderViewModel)k.Shell.Overlay!;
-        Assert.False(builder.Steps.Single(s => s.Name == "Dessert").IsVisible);
-        Assert.True(builder.Steps.Single(s => s.Name == "Plat").IsVisible);
+        Assert.Empty(k.Catalog.MenuEntries);
+    }
+
+    [Fact]
+    public async Task Tapping_a_video_closes_it_and_stays_on_the_home_screen()
+    {
+        var clock = Clock();
+        await using var k = await Kiosk.StartAsync(clock);
+        using var videos = new HomeVideoScheduler(k.Shell, ["a.mp4"]);
+        var played = 0;
+        videos.PlayRequested += (_, _) => played++;
+        clock.Advance(TimeSpan.FromSeconds(30));
+        videos.VideoTapped();
+        Assert.True(k.Shell.IsHome);
+        Assert.False(videos.IsPlaying);
+        clock.Advance(TimeSpan.FromSeconds(30));
+        Assert.Equal(2, played);                              // still on the home screen: next video 30 s later
     }
 }

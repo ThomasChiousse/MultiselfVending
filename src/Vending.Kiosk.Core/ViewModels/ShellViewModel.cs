@@ -159,7 +159,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public IReadOnlyList<Menu> ServableMenus()
     {
         if (Cart is null || !Context.Options.Features.Menus) return [];
-        return Context.Catalog.Menus.Where(m => m.IsActive && m.Steps.Where(s => s.MinChoices > 0).All(s =>
+        return Context.Catalog.Menus.Where(m => m.IsActive && m.Steps.All(s =>
             s.Options.Count(o => Product(o.ProductId) is { IsActive: true } && Context.CanServe(Cart, [o.ProductId])) >= s.MinChoices)).ToList();
     }
 

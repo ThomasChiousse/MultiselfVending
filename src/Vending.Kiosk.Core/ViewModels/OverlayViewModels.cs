@@ -90,14 +90,10 @@ public sealed partial class MenuStepViewModel(MenuStep step, string name, string
     public int SelectedCount => Options.Count(o => o.IsSelected);
     public bool IsSatisfied => SelectedCount >= Step.MinChoices && SelectedCount <= Step.MaxChoices;
 
-    /// <summary>An optional step with nothing left to offer is not shown at all.</summary>
-    public bool IsVisible => Step.MinChoices > 0 || Options.Any(o => o.IsAvailable);
-
     public void Changed()
     {
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(IsSatisfied));
-        OnPropertyChanged(nameof(IsVisible));
     }
 }
 
@@ -148,7 +144,6 @@ public sealed partial class MenuBuilderViewModel : ScreenViewModel
 
     private string Hint(MenuStep s) => (s.MinChoices, s.MaxChoices) switch
     {
-        (0, _) => L["Menu.Optional"] + " · " + L.Format("Menu.ChooseUpTo", s.MaxChoices),
         (1, 1) => L["Menu.ChooseOne"],
         var (min, max) when min == max => L.Format("Menu.ChooseExactly", min),
         var (min, max) => L.Format("Menu.ChooseBetween", min, max),

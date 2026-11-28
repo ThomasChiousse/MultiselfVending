@@ -6,7 +6,6 @@ public sealed class ChannelEntity
     public int Machine { get; set; }
     public int Tray { get; set; }
     public int Channel { get; set; }
-    public int? Capacity { get; set; }
     public bool IsBlocked { get; set; }
     /// <summary>Front (position 0) first.</summary>
     public List<StockBatchEntity> Batches { get; set; } = [];

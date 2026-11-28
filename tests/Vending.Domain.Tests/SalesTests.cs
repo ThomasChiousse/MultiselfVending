@@ -23,7 +23,7 @@ public class SalesTests
         [
             new MenuStep { Id = 1, Name = LocalizedText.French("Plat"), Options = [new(10), new(11)] },
             new MenuStep { Id = 2, Name = LocalizedText.French("Boisson"), Options = [new(20), new(21, 0.50m)] },
-            new MenuStep { Id = 3, Name = LocalizedText.French("Dessert"), MinChoices = 0, Options = [new(30)] },
+            new MenuStep { Id = 3, Name = LocalizedText.French("Dessert"), Options = [new(30)] },
         ],
     };
 
@@ -31,10 +31,18 @@ public class SalesTests
         new[] { Sandwich, Salad, Water, RedBull, Cookie }.First(p => p.Id == id);
 
     [Fact]
-    public void Menu_price_includes_supplements_and_optional_steps_may_be_skipped()
+    public void Menu_price_includes_supplements()
     {
-        Assert.Equal(7.50m, MenuRules.Validate(Lunch, [new(1, 10), new(2, 21)]));
+        Assert.Equal(7.50m, MenuRules.Validate(Lunch, [new(1, 10), new(2, 21), new(3, 30)]));
         Assert.Equal(7.00m, MenuRules.Validate(Lunch, [new(1, 11), new(2, 20), new(3, 30)]));
+    }
+
+    [Fact]
+    public void Every_step_is_required_even_if_configured_with_zero()
+    {
+        var step = new MenuStep { Id = 1, Name = LocalizedText.French("x"), MinChoices = 0, Options = [new(30)] };
+        Assert.Equal(1, step.MinChoices);
+        Assert.Throws<MenuSelectionException>(() => MenuRules.Validate(Lunch, [new(1, 10), new(2, 21)])); // no dessert
     }
 
     [Theory]
@@ -54,7 +62,7 @@ public class SalesTests
         var cart = new Cart(NoPromo);
         cart.Add(Product(40, 2.00m, recredit: 0.20m), 2);
         cart.Add(Water);
-        cart.AddMenu(Lunch, [new(1, 10), new(2, 20)], Lookup);
+        cart.AddMenu(Lunch, [new(1, 10), new(2, 20), new(3, 30)], Lookup);
 
         Assert.Equal(12.00m, cart.TotalInclVat);
         Assert.Equal(0.40m, cart.RecreditTotal);
@@ -77,13 +85,14 @@ public class SalesTests
     public void Menu_vat_is_spread_by_component_price_and_supplement_goes_to_its_product()
     {
         var cart = new Cart(NoPromo);
-        cart.AddMenu(Lunch, [new(1, 10), new(2, 21)], Lookup); // 7.00 + 0.50 Red Bull
+        cart.AddMenu(Lunch, [new(1, 10), new(2, 21), new(3, 30)], Lookup); // 7.00 + 0.50 Red Bull
         var vat = VatBreakdown.Compute(cart.Lines);
 
-        // Base 7.00 split 4.00 : 2.50 → 4.31 (10 %) and 2.69 (20 %), plus 0.50 on the Red Bull.
+        // Base 7.00 split 4.00 : 2.50 : 1.50 → 3.50 (10 %), 2.19 (20 %), 1.31 (5.5 %); +0.50 on the Red Bull.
         Assert.Equal(7.50m, vat.Sum(v => v.AmountInclVat));
-        Assert.Equal(4.31m, vat.Single(v => v.Rate == Intermediate).AmountInclVat);
-        Assert.Equal(3.19m, vat.Single(v => v.Rate == Normal).AmountInclVat);
+        Assert.Equal(3.50m, vat.Single(v => v.Rate == Intermediate).AmountInclVat);
+        Assert.Equal(2.69m, vat.Single(v => v.Rate == Normal).AmountInclVat);
+        Assert.Equal(1.31m, vat.Single(v => v.Rate == Reduced).AmountInclVat);
     }
 
     [Fact]
