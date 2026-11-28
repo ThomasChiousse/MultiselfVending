@@ -18,8 +18,7 @@ public sealed partial class CatalogViewModel : ScreenViewModel
     {
         _shell = shell;
         Cart = new CartViewModel(shell, Refresh);
-        BuildCategories();
-        Select(Categories.FirstOrDefault());
+        Refresh();
     }
 
     public ObservableCollection<CategoryItemViewModel> Categories { get; } = [];
@@ -33,7 +32,11 @@ public sealed partial class CatalogViewModel : ScreenViewModel
     public bool HasMenus => MenuEntries.Count > 0;
 
     [RelayCommand]
-    private void SelectCategory(CategoryItemViewModel category) => Select(category);
+    private void SelectCategory(CategoryItemViewModel category)
+    {
+        SelectedCategory = category;
+        Refresh();
+    }
 
     [RelayCommand]
     private void Checkout() => _shell.Checkout();
@@ -41,41 +44,43 @@ public sealed partial class CatalogViewModel : ScreenViewModel
     [RelayCommand]
     private void CancelOrder() => _shell.GoHome();
 
-    private void Select(CategoryItemViewModel? category)
-    {
-        foreach (var c in Categories) c.IsSelected = ReferenceEquals(c, category);
-        SelectedCategory = category;
-        Refresh();
-    }
-
-    /// <summary>Only categories with at least one product loaded in the machine (expired units do not count).</summary>
-    private void BuildCategories()
-    {
-        var ctx = _shell.Context;
-        Categories.Clear();
-        var stocked = ctx.Catalog.Products.Values.Where(p => p.IsActive && ctx.IsStocked(p)).Select(p => p.CategoryId).ToHashSet();
-        foreach (var c in ctx.Catalog.Categories.Where(c => c.IsVisible && stocked.Contains(c.Id)))
-            Categories.Add(new CategoryItemViewModel(c.Id, c.Name.Get(L.CatalogLanguage), c.ImagePath));
-    }
-
-    /// <summary>Rebuilds tiles (prices, availability given the cart) and the list of menus that can still be served.</summary>
+    /// <summary>
+    /// Rebuilds everything that depends on stock and cart, after any change:
+    /// categories (only those with at least one product that can be bought right now), servable menus,
+    /// and the selected category's products with prices and availability.
+    /// </summary>
     public void Refresh()
     {
         var ctx = _shell.Context;
         var cart = _shell.Cart;
         Products.Clear();
         MenuEntries.Clear();
-        if (cart is not null)
+        if (cart is null)
         {
-            foreach (var m in _shell.ServableMenus()) MenuEntries.Add(new MenuTileViewModel(m, L, menu => _shell.OpenMenu(menu)));
-            if (SelectedCategory is not null)
-            {
-                var pricing = ctx.Pricing;
-                foreach (var p in ctx.Catalog.Products.Values
-                             .Where(p => p.IsActive && p.CategoryId == SelectedCategory.Id && ctx.IsStocked(p))
-                             .OrderBy(p => p.Name.Get(L.CatalogLanguage), StringComparer.CurrentCulture))
-                    Products.Add(new ProductTileViewModel(p, pricing.PriceOf(p), ctx.CanServe(cart, [p.Id]), L, Add, _shell.ShowProductDetails));
-            }
+            Cart.Refresh();
+            return;
+        }
+
+        var products = ctx.Catalog.Products.Values.Where(p => p.IsActive && ctx.IsStocked(p)).ToList();
+        var orderable = products.Where(p => ctx.CanServe(cart, [p.Id])).Select(p => p.CategoryId).ToHashSet();
+        var visible = ctx.Catalog.Categories.Where(c => c.IsVisible && orderable.Contains(c.Id)).ToList();
+
+        if (!Categories.Select(c => c.Id).SequenceEqual(visible.Select(c => c.Id)))
+        {
+            Categories.Clear();
+            foreach (var c in visible) Categories.Add(new CategoryItemViewModel(c.Id, c.Name.Get(L.CatalogLanguage), c.ImagePath));
+        }
+        var selected = Categories.FirstOrDefault(c => c.Id == SelectedCategory?.Id) ?? Categories.FirstOrDefault();
+        if (!ReferenceEquals(selected, SelectedCategory)) SelectedCategory = selected;
+        foreach (var c in Categories) c.IsSelected = ReferenceEquals(c, selected);
+
+        foreach (var m in _shell.ServableMenus()) MenuEntries.Add(new MenuTileViewModel(m, L, menu => _shell.OpenMenu(menu)));
+
+        if (selected is not null)
+        {
+            var pricing = ctx.Pricing;
+            foreach (var p in products.Where(p => p.CategoryId == selected.Id).OrderBy(p => p.Name.Get(L.CatalogLanguage), StringComparer.CurrentCulture))
+                Products.Add(new ProductTileViewModel(p, pricing.PriceOf(p), ctx.CanServe(cart, [p.Id]), L, Add, _shell.ShowProductDetails));
         }
         OnPropertyChanged(nameof(HasMenus));
         Cart.Refresh();
@@ -89,9 +94,8 @@ public sealed partial class CatalogViewModel : ScreenViewModel
 
     protected override void OnCultureChanged()
     {
-        var selectedId = SelectedCategory?.Id;
-        BuildCategories();
-        Select(Categories.FirstOrDefault(c => c.Id == selectedId) ?? Categories.FirstOrDefault());
+        Categories.Clear(); // names are translated: rebuilt by Refresh
+        Refresh();
     }
 }
 

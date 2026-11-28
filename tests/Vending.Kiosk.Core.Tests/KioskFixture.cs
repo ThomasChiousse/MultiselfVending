@@ -48,6 +48,15 @@ internal sealed class Kiosk : IAsyncDisposable
         return k;
     }
 
+    /// <summary>
+    /// Advances a fake clock one second at a time: FakeTimeProvider fires a periodic timer only once per Advance,
+    /// whereas the real kiosk ticks every second.
+    /// </summary>
+    public static void Tick(Microsoft.Extensions.Time.Testing.FakeTimeProvider clock, int seconds)
+    {
+        for (var i = 0; i < seconds; i++) clock.Advance(TimeSpan.FromSeconds(1));
+    }
+
     /// <summary>Waits for something produced by background work (dispensing...).</summary>
     public static async Task Until(Func<bool> condition, int timeoutMs = 5000)
     {

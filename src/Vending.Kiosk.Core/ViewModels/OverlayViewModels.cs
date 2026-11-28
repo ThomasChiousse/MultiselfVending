@@ -19,6 +19,28 @@ public sealed partial class MessageViewModel(ShellViewModel shell, string title,
     }
 }
 
+/// <summary>"Are you still there?" with a visible countdown; defaults to "no".</summary>
+public sealed partial class StillThereViewModel(ShellViewModel shell, int seconds) : ScreenViewModel(shell.L)
+{
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountdownText))]
+    private int _secondsLeft = seconds;
+
+    public string CountdownText => L.Format("StillThere.Countdown", SecondsLeft);
+
+    /// <summary>The popup's own question must not trigger another one.</summary>
+    public override bool AllowsInactivityTimeout => false;
+
+    public void Tick()
+    {
+        SecondsLeft = Math.Max(0, SecondsLeft - 1);
+        if (SecondsLeft == 0) shell.NotThereAnymore();
+    }
+
+    [RelayCommand] private void Yes() => shell.StillThere();
+    [RelayCommand] private void No() => shell.NotThereAnymore();
+}
+
 public sealed partial class RecommendationsViewModel : ScreenViewModel
 {
     private readonly ShellViewModel _shell;
@@ -67,7 +89,16 @@ public sealed partial class MenuStepViewModel(MenuStep step, string name, string
     public ObservableCollection<MenuOptionViewModel> Options { get; } = [];
     public int SelectedCount => Options.Count(o => o.IsSelected);
     public bool IsSatisfied => SelectedCount >= Step.MinChoices && SelectedCount <= Step.MaxChoices;
-    public void Changed() { OnPropertyChanged(nameof(SelectedCount)); OnPropertyChanged(nameof(IsSatisfied)); }
+
+    /// <summary>An optional step with nothing left to offer is not shown at all.</summary>
+    public bool IsVisible => Step.MinChoices > 0 || Options.Any(o => o.IsAvailable);
+
+    public void Changed()
+    {
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(IsSatisfied));
+        OnPropertyChanged(nameof(IsVisible));
+    }
 }
 
 /// <summary>Step-by-step menu composition, with supplements and live availability of each option.</summary>

@@ -77,8 +77,19 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
 
     partial void OnPhaseChanged(SalePhase value) => OnPropertyChanged(nameof(IsBusy));
 
-    /// <summary>Never send the customer home while money is involved.</summary>
-    public override bool AllowsInactivityTimeout => Phase == SalePhase.Problem;
+    /// <summary>
+    /// "Are you still there?" only where nothing is at stake: a problem message, or cash before the first coin.
+    /// Never while a card is being read, products are falling, or coins are inserted.
+    /// </summary>
+    public override bool AllowsInactivityTimeout =>
+        Phase == SalePhase.Problem || (Phase == SalePhase.Paying && _cash is { Session.Inserted: 0 });
+
+    /// <summary>Leaving the screen before anything was paid (e.g. inactivity): stop accepting coins.</summary>
+    public override void Dispose()
+    {
+        if (_cash is { } sale && !sale.Session.Paid.IsCompleted) _ = sale.CancelAsync();
+        base.Dispose();
+    }
 
     public void Start()
     {

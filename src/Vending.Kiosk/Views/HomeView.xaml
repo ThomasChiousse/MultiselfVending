@@ -11,9 +11,7 @@
     </Grid.RowDefinitions>
 
     <Grid Grid.RowSpan="3" Background="{StaticResource C1}">
-      <Image x:Name="Drawings" Source="/Assets/Images/icones_accueil.png" Stretch="Fill" />
-      <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Stop" Stretch="UniformToFill"
-                    IsMuted="True" Visibility="Collapsed" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed" />
+      <Image Source="/Assets/Images/icones_accueil.png" Stretch="Fill" />
     </Grid>
 
     <Border Grid.Row="1" Background="{StaticResource C2}">

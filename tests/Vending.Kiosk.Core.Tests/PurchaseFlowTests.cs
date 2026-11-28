@@ -140,22 +140,66 @@ public class PurchaseFlowTests
     }
 
     [Fact]
-    public async Task Inactive_customer_is_sent_home_but_never_during_payment()
+    public async Task Inactivity_asks_if_the_customer_is_still_there_then_goes_home()
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero));
         await using var k = await Kiosk.StartAsync(clock);
         k.Shell.StartOrder();
-        clock.Advance(TimeSpan.FromSeconds(60));
-        Assert.False(k.Shell.IsHome);
-        clock.Advance(TimeSpan.FromSeconds(31));
-        Assert.True(k.Shell.IsHome);
+        k.Select("Snacks");
+        k.Tile("Chips nature").ShowDetailsCommand.Execute(null);
+        var sheet = k.Shell.Overlay;
 
+        Kiosk.Tick(clock, 59);
+        Assert.Same(sheet, k.Shell.Overlay);
+        Kiosk.Tick(clock, 1);
+        var popup = Assert.IsType<StillThereViewModel>(k.Shell.Overlay);
+        Assert.Equal(10, popup.SecondsLeft);
+
+        Kiosk.Tick(clock, 3);
+        Assert.Equal(7, popup.SecondsLeft);
+        popup.YesCommand.Execute(null);
+        Assert.Same(sheet, k.Shell.Overlay);              // back to the product sheet
+        Assert.IsType<CatalogViewModel>(k.Shell.Current);
+
+        Kiosk.Tick(clock, 59);
+        Assert.Same(sheet, k.Shell.Overlay);
+        Kiosk.Tick(clock, 1);
+        Assert.IsType<StillThereViewModel>(k.Shell.Overlay);
+        Kiosk.Tick(clock, 10);            // nobody answers: defaults to "no"
+        Assert.True(k.Shell.IsHome);
+        Assert.Null(k.Shell.Overlay);
+    }
+
+    [Fact]
+    public async Task Never_asks_while_money_is_involved()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero));
+        await using var k = await Kiosk.StartAsync(clock);
         k.Shell.StartOrder();
         k.Select("Boissons");
         k.Tile("Eau minérale 50 cl").AddCommand.Execute(null);
-        k.Shell.StartSale(PaymentMethod.Cash);                    // waiting for coins
-        clock.Advance(TimeSpan.FromMinutes(5));
+        k.Shell.StartSale(PaymentMethod.Cash);
+        k.Sim.CoinChanger!.Insert(0.50m);                   // coins in: the customer must not lose them
+
+        Kiosk.Tick(clock, 300);
         Assert.IsType<SaleViewModel>(k.Shell.Current);
+        Assert.Null(k.Shell.Overlay);
+    }
+
+    [Fact]
+    public async Task Cash_without_coins_can_time_out_and_stops_accepting()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero));
+        await using var k = await Kiosk.StartAsync(clock);
+        k.Shell.StartOrder();
+        k.Select("Boissons");
+        k.Tile("Eau minérale 50 cl").AddCommand.Execute(null);
+        k.Shell.StartSale(PaymentMethod.Cash);
+        Assert.True(k.Sim.CoinChanger!.IsAccepting);
+
+        Kiosk.Tick(clock, 70);
+        Assert.True(k.Shell.IsHome);
+        await Kiosk.Until(() => !k.Sim.CoinChanger.IsAccepting);
     }
 
     [Fact]

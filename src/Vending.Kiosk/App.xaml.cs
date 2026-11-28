@@ -20,6 +20,7 @@ public partial class App : System.Windows.Application
 {
     private IHost? _host;
     private ShellViewModel? _shell;
+    private HomeVideoScheduler? _videos;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -46,6 +47,22 @@ public partial class App : System.Windows.Application
             MainWindow = window;
             window.Show();
 
+            // Home videos: own window over the kiosk, 30 s apart, a touch closes it and starts an order.
+            _videos = new HomeVideoScheduler(_shell, videos);
+            VideoWindow? playing = null;
+            _videos.PlayRequested += (_, path) =>
+            {
+                playing = new VideoWindow(window, path);
+                playing.Finished += (_, tapped) =>
+                {
+                    playing = null;
+                    if (tapped) _videos.VideoTapped();
+                    else _videos.VideoEnded();
+                };
+                playing.Show();
+            };
+            _videos.StopRequested += (_, _) => { playing?.Stop(); playing = null; };
+
             var sims = _host.Services.GetRequiredService<SimulatorDevices>();
             if (sims.Any) new SimulatorPanel(sims, context) { Owner = window }.Show();
         }
@@ -60,6 +77,7 @@ public partial class App : System.Windows.Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        _videos?.Dispose();
         _shell?.Dispose();
         if (_host is not null)
         {

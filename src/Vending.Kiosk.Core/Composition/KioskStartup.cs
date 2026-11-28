@@ -74,7 +74,7 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             _visionPump = vision.RunAsync(_stop.Token);
             await vision.EnableExtendedDispenseStatusAsync().ConfigureAwait(false);
             await vision.SetWaitTimingsAsync(options.Dispensing.CollectionWaitMinutes, 0, 10).ConfigureAwait(false);
-            foreach (var m in options.Jsd.Machines)
+            foreach (var m in options.Jsd.Machines.Count > 0 ? options.Jsd.Machines : [new MachineOptions()])
             {
                 await vision.SetTemperatureAsync(m.Number, m.TemperatureSetpoint, m.CoolUnitOn).ConfigureAwait(false);
                 await vision.SetLightAsync(m.Number, m.LightOn).ConfigureAwait(false);

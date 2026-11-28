@@ -70,4 +70,6 @@ COMMANDER</value></data>
   <data name="Payment.Receipt" xml:space="preserve"><value>Souhaitez-vous un ticket ?</value></data>
   <data name="Common.Yes" xml:space="preserve"><value>Oui</value></data>
   <data name="Common.No" xml:space="preserve"><value>Non</value></data>
+  <data name="StillThere.Title" xml:space="preserve"><value>Êtes-vous toujours là ?</value></data>
+  <data name="StillThere.Countdown" xml:space="preserve"><value>Retour à l'accueil dans {0} s</value></data>
 </root>

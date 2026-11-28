@@ -32,7 +32,7 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[LANGUE] culture`, `[TRADUCTION]` | `Localization.DefaultCulture`, `Localization.Available` | |
 | `[MENU] Actif` | `Features.Menus` | |
 | `[STOCK] MINI` | `Stock.LowStockThreshold` | |
-| `[SKIN] TimerVideoPromo` | `HomeScreen.IdleSecondsBeforeVideos` | |
+| `[SKIN] TimerVideoPromo` | `HomeScreen.SecondsBetweenVideos` | pause before and between home videos |
 | `[CouleursInterface]`, `[SKIN] COULEUR` | backoffice (theme) | |
 | `[TVA]` | VAT rate table, per product | |
 | `[IP] Principal`, `NBD`, `port` | local DB connection string | |

@@ -44,24 +44,25 @@
     </Style>
   </UserControl.Resources>
 
-  <Grid Margin="50,40,50,40">
+  <!-- The recap takes whatever height is left (at least a third of the screen); the blocks below keep their size. -->
+  <Grid Margin="50,40,50,36">
     <Grid.RowDefinitions>
+      <RowDefinition Height="*" MinHeight="600" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <!-- Recap of the order -->
     <Border Background="{StaticResource C2}" CornerRadius="15" Padding="24,18">
-      <StackPanel>
-        <DockPanel Margin="0,0,0,8">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <Image DockPanel.Dock="Left" Source="/Assets/Images/panier.png" Width="44" Height="44" />
           <TextBlock Text="{Binding L[Payment.Recap]}" FontSize="26" FontWeight="Black" Foreground="{StaticResource C4}" VerticalAlignment="Center" Margin="12,0" />
         </DockPanel>
-        <ScrollViewer MaxHeight="430" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
           <ItemsControl ItemsSource="{Binding Lines}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -94,14 +95,14 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
-      </StackPanel>
+      </DockPanel>
     </Border>
 
-    <Border Grid.Row="1" Background="{StaticResource C1}" CornerRadius="10" Padding="50,10" HorizontalAlignment="Center" Margin="0,30,0,20">
+    <Border Grid.Row="1" Background="{StaticResource C1}" CornerRadius="10" Padding="50,10" HorizontalAlignment="Center" Margin="0,40,0,40">
       <TextBlock Text="{Binding TotalText}" FontSize="64" FontWeight="Black" Foreground="White" />
     </Border>
 
-    <TextBlock Grid.Row="2" Text="{Binding L[Payment.Title]}" Style="{StaticResource Title}" FontSize="32" TextAlignment="Center" Margin="0,0,0,16" />
+    <TextBlock Grid.Row="2" Text="{Binding L[Payment.Title]}" Style="{StaticResource Title}" FontSize="32" TextAlignment="Center" Margin="0,0,0,20" />
 
     <WrapPanel Grid.Row="3" HorizontalAlignment="Center">
       <Button Style="{StaticResource PaymentTile}" Command="{Binding PayByCardCommand}"
@@ -121,7 +122,7 @@
     </WrapPanel>
 
     <!-- Ticket -->
-    <StackPanel Grid.Row="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"
+    <StackPanel Grid.Row="4" HorizontalAlignment="Center" Margin="0,50,0,40"
                 Visibility="{Binding AsksForReceipt, Converter={StaticResource BoolToVisible}}">
       <TextBlock Text="{Binding L[Payment.Receipt]}" FontSize="28" FontWeight="ExtraBold" Foreground="{StaticResource C4}" HorizontalAlignment="Center" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">

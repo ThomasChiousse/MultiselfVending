@@ -13,7 +13,7 @@
     "Gpio": { "Boards": [], "MicrowaveUnlockDuration": "00:01:30" },
     "Receipt": { "PrinterInstalled": true, "PrintByDefault": false, "ShopSign": "Boutique test", "AddressLines": [], "Phone": "", "Siret": "" },
     "Localization": { "DefaultCulture": "fr-FR", "Available": [ "fr-FR", "en-GB" ] },
-    "HomeScreen": { "IdleSecondsBeforeVideos": 30, "SessionTimeoutSeconds": 90 },
+    "HomeScreen": { "SecondsBetweenVideos": 30, "InactivitySeconds": 60, "StillThereSeconds": 10, "ThanksSecondsSuccess": 5, "ThanksSecondsProblem": 15 },
     "Stock": { "LowStockThreshold": 5 }
   }
 }

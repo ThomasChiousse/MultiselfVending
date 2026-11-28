@@ -70,4 +70,6 @@ ORDER</value></data>
   <data name="Payment.Receipt" xml:space="preserve"><value>Would you like a receipt?</value></data>
   <data name="Common.Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="Common.No" xml:space="preserve"><value>No</value></data>
+  <data name="StillThere.Title" xml:space="preserve"><value>Are you still there?</value></data>
+  <data name="StillThere.Countdown" xml:space="preserve"><value>Back to the home screen in {0} s</value></data>
 </root>

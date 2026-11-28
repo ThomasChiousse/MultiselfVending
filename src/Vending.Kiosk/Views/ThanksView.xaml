@@ -18,7 +18,5 @@
                    Visibility="{Binding ProblemText, Converter={StaticResource NullToCollapsed}}" />
       </StackPanel>
     </Border>
-    <Button Style="{StaticResource PrimaryButton}" Content="{Binding L[Thanks.NewOrder]}" Command="{Binding NewOrderCommand}"
-            HorizontalAlignment="Center" MinWidth="460" Margin="0,70,0,0" />
   </StackPanel>
 </UserControl>

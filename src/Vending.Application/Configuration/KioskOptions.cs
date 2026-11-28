@@ -68,7 +68,11 @@ public sealed class JsdOptions
 {
     /// <summary>"COM1", or "Simulator" to run without hardware.</summary>
     public string Port { get; init; } = "COM1";
-    public IReadOnlyList<MachineOptions> Machines { get; init; } = [new MachineOptions()];
+    /// <summary>
+    /// Machines behind the JSD. Empty by default because the configuration binder appends to an initialised
+    /// list (a default entry would be duplicated); start-up falls back to machine 0 when empty.
+    /// </summary>
+    public IReadOnlyList<MachineOptions> Machines { get; init; } = [];
 }
 
 public sealed class MachineOptions
@@ -165,18 +169,26 @@ public sealed class ReceiptOptions
 public sealed class LocalizationOptions
 {
     public string DefaultCulture { get; init; } = "fr-FR";
-    public IReadOnlyList<string> Available { get; init; } = ["fr-FR", "en-GB"];
+    /// <summary>Languages offered (empty = French and English). Not initialised: the binder would append to it.</summary>
+    public IReadOnlyList<string> Available { get; init; } = [];
 }
 
 public sealed class HomeScreenOptions
 {
-    /// <summary>Idle time on the home screen before the video loop starts (old TimerVideoPromo).</summary>
-    public int IdleSecondsBeforeVideos { get; init; } = 30;
+    /// <summary>Pause on the home screen before a video, and between two videos (old TimerVideoPromo).</summary>
+    public int SecondsBetweenVideos { get; init; } = 30;
     /// <summary>Folder with the home-screen videos (synced from the backoffice), played in name order.</summary>
     public string VideoFolder { get; init; } = "videos";
 
-    /// <summary>An unfinished order is abandoned after this much inactivity.</summary>
-    public int SessionTimeoutSeconds { get; init; } = 90;
+    /// <summary>Without any touch for this long, the kiosk asks "are you still there?".</summary>
+    public int InactivitySeconds { get; init; } = 60;
+
+    /// <summary>Countdown of the "are you still there?" popup before going back home.</summary>
+    public int StillThereSeconds { get; init; } = 10;
+
+    /// <summary>Thanks screen before going home: everything dispensed / something went wrong.</summary>
+    public int ThanksSecondsSuccess { get; init; } = 5;
+    public int ThanksSecondsProblem { get; init; } = 15;
 }
 
 public sealed class StockOptions

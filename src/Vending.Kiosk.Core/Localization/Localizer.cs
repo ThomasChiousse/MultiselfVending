@@ -24,7 +24,11 @@ public sealed class Localizer : ObservableObject
 
     public Localizer(IEnumerable<string> available, string defaultCulture)
     {
-        Languages = available.Select(c => new Language(c, CultureInfo.GetCultureInfo(c).NativeName)).ToList();
+        var cultures = available.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (cultures.Count == 0) cultures = [defaultCulture, "en-GB"];
+        if (!cultures.Contains(defaultCulture, StringComparer.OrdinalIgnoreCase)) cultures.Insert(0, defaultCulture);
+        Languages = cultures.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(c => new Language(c, CultureInfo.GetCultureInfo(c).NativeName)).ToList();
         DefaultCulture = defaultCulture;
         (_culture, _money) = Make(defaultCulture);
     }

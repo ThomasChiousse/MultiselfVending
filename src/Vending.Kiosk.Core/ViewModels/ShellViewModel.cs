@@ -61,17 +61,62 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     /// <summary>The view calls this on every touch.</summary>
     public void Touch() => _lastActivity = Context.Clock.GetUtcNow();
 
+    private StillThereViewModel? _stillThere;
+    private ScreenViewModel? _overlayBeforeStillThere;
+
+    /// <summary>
+    /// Every second: after <c>InactivitySeconds</c> without a touch, ask "are you still there?" on top of
+    /// whatever is open; the popup counts down and answers "no" by itself. Screens where money is in play
+    /// (card being read, dispensing, coins inserted) never time out.
+    /// </summary>
     private void CheckInactivity()
     {
+        if (_stillThere is not null)
+        {
+            _stillThere.Tick();
+            return;
+        }
         if (IsHome || !Current.AllowsInactivityTimeout || (Overlay is not null && !Overlay.AllowsInactivityTimeout)) return;
         var idle = Context.Clock.GetUtcNow() - _lastActivity;
-        if (idle >= TimeSpan.FromSeconds(Context.Options.HomeScreen.SessionTimeoutSeconds)) GoHome();
+        if (idle < TimeSpan.FromSeconds(Context.Options.HomeScreen.InactivitySeconds)) return;
+
+        _overlayBeforeStillThere = Overlay;
+        _stillThere = new StillThereViewModel(this, Context.Options.HomeScreen.StillThereSeconds);
+        Overlay = _stillThere;
+    }
+
+    /// <summary>"Yes, I'm here": back exactly where the customer was.</summary>
+    public void StillThere()
+    {
+        if (_stillThere is null) return;
+        var popup = _stillThere;
+        _stillThere = null;
+        Overlay = _overlayBeforeStillThere;
+        _overlayBeforeStillThere = null;
+        popup.Dispose();
+        Touch();
+    }
+
+    /// <summary>"No" or countdown elapsed: abandon the order.</summary>
+    public void NotThereAnymore()
+    {
+        if (_stillThere is null) return;
+        _stillThere = null;
+        _overlayBeforeStillThere?.Dispose();
+        _overlayBeforeStillThere = null;
+        GoHome();
     }
 
     // ---- navigation -------------------------------------------------------------------------------
 
     public void GoHome()
     {
+        if (_stillThere is not null)
+        {
+            _overlayBeforeStillThere?.Dispose();
+            _overlayBeforeStillThere = null;
+            _stillThere = null;
+        }
         CloseOverlay();
         Cart = null;
         L.Reset();
