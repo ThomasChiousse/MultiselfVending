@@ -39,19 +39,16 @@ public partial class App : System.Windows.Application
 
             var context = await _host.Services.GetRequiredService<KioskStartup>().StartAsync();
             var options = context.Options;
-            Converters.MediaImageConverter.ImageFolder = Path.Combine(AppContext.BaseDirectory, options.Media.ImageFolder);
-            var videoFolder = Path.Combine(AppContext.BaseDirectory, options.HomeScreen.VideoFolder);
-            var videos = Directory.Exists(videoFolder)
-                ? Directory.GetFiles(videoFolder).Where(f => f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".wmv", StringComparison.OrdinalIgnoreCase)).Order().ToList()
-                : [];
+            Converters.MediaImageConverter.ImageFolder = context.Media?.ImageFolder ?? Path.Combine(AppContext.BaseDirectory, options.Media.ImageFolder);
 
-            _shell = new ShellViewModel(context, _host.Services.GetRequiredService<Localizer>(), new WpfDispatcher(Dispatcher), videos);
+            _shell = new ShellViewModel(context, _host.Services.GetRequiredService<Localizer>(), new WpfDispatcher(Dispatcher));
             var window = new MainWindow(_shell, fullScreen: !simulator);
             MainWindow = window;
             window.Show();
 
-            // Home videos: own window over the kiosk, 30 s apart, a touch closes it and starts an order.
-            _videos = new HomeVideoScheduler(_shell, videos);
+            // Home videos: own window over the kiosk, 30 s apart, a touch closes it and shows the home screen.
+            // The list (backoffice, dates, downloads) is read again before each video.
+            _videos = new HomeVideoScheduler(_shell, context.HomeVideosToday);
             VideoWindow? playing = null;
             _videos.PlayRequested += (_, path) =>
             {

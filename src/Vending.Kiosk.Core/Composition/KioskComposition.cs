@@ -163,6 +163,12 @@ public static class KioskComposition
         }
 
         services.AddSingleton(new SimulatorDevices { Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger, Machines = simMachines, Channels = simChannels });
+        services.AddSingleton<Media.IMediaRemote, Media.FtpMediaRemote>();
+        services.AddSingleton(sp => new Media.MediaLibrary(sp.GetRequiredService<IDbContextFactory<VendingDbContext>>(),
+            sp.GetService<Media.IMediaRemote>(),
+            Path.Combine(AppContext.BaseDirectory, options.Media.ImageFolder),
+            Path.Combine(AppContext.BaseDirectory, options.HomeScreen.VideoFolder),
+            sp.GetService<TimeProvider>(), sp.GetService<ILogger<Media.MediaLibrary>>()));
         services.AddSingleton<KioskStartup>();
         return services;
     }

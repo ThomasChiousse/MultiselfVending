@@ -588,3 +588,51 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128232237_AddMediaServerAndHomeVideos'
+)
+BEGIN
+    CREATE TABLE [HomeVideos] (
+        [Id] int NOT NULL,
+        [FileName] nvarchar(400) NOT NULL,
+        [IsEnabled] bit NOT NULL,
+        [SortOrder] int NOT NULL,
+        [ShowFrom] int NULL,
+        [ShowUntil] int NULL,
+        CONSTRAINT [PK_HomeVideos] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128232237_AddMediaServerAndHomeVideos'
+)
+BEGIN
+    CREATE TABLE [MediaServer] (
+        [Id] int NOT NULL,
+        [IsEnabled] bit NOT NULL,
+        [Host] nvarchar(200) NOT NULL,
+        [Port] int NOT NULL,
+        [UserName] nvarchar(200) NOT NULL,
+        [Password] nvarchar(200) NOT NULL,
+        [UseTls] bit NOT NULL,
+        [ImageFolder] nvarchar(400) NOT NULL,
+        [VideoFolder] nvarchar(400) NOT NULL,
+        CONSTRAINT [PK_MediaServer] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128232237_AddMediaServerAndHomeVideos'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261128232237_AddMediaServerAndHomeVideos', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

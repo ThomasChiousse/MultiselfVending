@@ -35,6 +35,8 @@ public sealed class MonitoringOptions
 public sealed class MediaOptions
 {
     public string ImageFolder { get; init; } = "media/images";
+    /// <summary>How often missing pictures / videos are looked for on the media server (FTP). 0 = only at start-up.</summary>
+    public int SyncMinutes { get; init; } = 15;
 }
 
 /// <summary>"Database" section: local SQL Server in production, SQLite file for demo/simulator mode.</summary>

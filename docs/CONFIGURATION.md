@@ -57,3 +57,26 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[Extensions] Casiers`, `PathExeCasiers` | lockers are no longer used (can be added back: the JSD drives them as machine 3) |
 | `[DistributionV8] ModeEtudiant` | no longer relevant |
 | `[AGE] CARTEOBLIGATOIRE`, `[SPECIAL] BLOACC` | no longer used |
+
+## Pictures and home videos (media server / FTP)
+
+The backoffice uploads files to the FTP server and writes their **names** in the database; the kiosk downloads
+whatever it does not have yet.
+
+- Connection: table `MediaServer` (one row, `Id = 1`): host, port, user, password (clear text, shared by the
+  backoffice and the kiosk), `UseTls` (explicit FTPS), remote `ImageFolder` / `VideoFolder`. `IsEnabled = 0`
+  stops downloads. See `db/media-server-setup.sql`.
+- Pictures needed: `Products.ImagePaths`, `Categories.ImagePath`, `Menus.ImagePath`. Local folder:
+  `Kiosk:Media:ImageFolder` (default `media/images`). Subfolders are allowed; names that would leave the folder
+  (`..\`, absolute paths) are refused and logged.
+- Videos: table `HomeVideos` (`FileName`, `IsEnabled`, `SortOrder`, `ShowFrom` / `ShowUntil` as a yearly period
+  in MMdd, e.g. 1201 → 1231 for Christmas). Only enabled videos are downloaded; a video plays when it is enabled,
+  in its period (if it has one) and present locally. Local folder: `Kiosk:HomeScreen:VideoFolder`.
+  While `HomeVideos` is empty, every video file in the local folder plays (as before). `Kiosk:Features:HomeVideos`
+  turns home videos off entirely.
+- When: at start-up (in the background, the kiosk opens without waiting), then every `Kiosk:Media:SyncMinutes`
+  (default 15; 0 = start-up only). Downloads go to `name.part` and are renamed when complete. Each run is logged
+  (`Media: …` lines). A file already present locally is never downloaded again: to replace a picture, give it a
+  new name.
+- A picture whose name changes in the database shows once the catalogue is reloaded (for now: at the kiosk's
+  next start).

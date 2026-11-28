@@ -10,6 +10,7 @@
     <ProjectReference Include="..\Vending.Hardware.Pico\Vending.Hardware.Pico.csproj" />
     <ProjectReference Include="..\Vending.Hardware.Simulators\Vending.Hardware.Simulators.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="FluentFTP" Version="55.1.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
   </ItemGroup>

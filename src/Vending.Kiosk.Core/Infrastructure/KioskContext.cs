@@ -43,6 +43,13 @@ public sealed class KioskContext
     /// <summary>Journal of notable kiosk events (orders, manager actions, doors...). Null in some tests.</summary>
     public Microsoft.Extensions.Logging.ILogger? Log { get; init; }
 
+    /// <summary>Local pictures / videos, completed from the media server (FTP).</summary>
+    public Media.MediaLibrary? Media { get; init; }
+
+    /// <summary>Home videos to play today (empty when the feature is off).</summary>
+    public IReadOnlyList<string> HomeVideosToday() =>
+        Options.Features.HomeVideos && Media is { } m ? m.VideosToPlay(Today) : [];
+
     /// <summary>Stock changes from the manager screen (set at start-up).</summary>
     public StockAdministration? Admin { get; set; }
 

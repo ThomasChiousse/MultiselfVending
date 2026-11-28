@@ -21,6 +21,8 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
     public DbSet<SaleEntity> Sales => Set<SaleEntity>();
     public DbSet<DispenseAttemptEntity> DispenseAttempts => Set<DispenseAttemptEntity>();
     public DbSet<TemperatureReadingEntity> TemperatureReadings => Set<TemperatureReadingEntity>();
+    public DbSet<MediaServerEntity> MediaServer => Set<MediaServerEntity>();
+    public DbSet<HomeVideoEntity> HomeVideos => Set<HomeVideoEntity>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -38,6 +40,24 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
         var b = modelBuilder;
+
+        b.Entity<MediaServerEntity>(e =>
+        {
+            e.ToTable("MediaServer");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Host).HasMaxLength(200);
+            e.Property(x => x.UserName).HasMaxLength(200);
+            e.Property(x => x.Password).HasMaxLength(200);
+            e.Property(x => x.ImageFolder).HasMaxLength(400);
+            e.Property(x => x.VideoFolder).HasMaxLength(400);
+        });
+
+        b.Entity<HomeVideoEntity>(e =>
+        {
+            e.ToTable("HomeVideos");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.FileName).HasMaxLength(400);
+        });
 
         b.Entity<VatRateEntity>(e =>
         {

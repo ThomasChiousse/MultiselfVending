@@ -8,15 +8,20 @@ namespace Vending.Kiosk.Core.ViewModels;
 public sealed class HomeVideoScheduler : IDisposable
 {
     private readonly ShellViewModel _shell;
-    private readonly IReadOnlyList<string> _videos;
+    private readonly Func<IReadOnlyList<string>> _videos;
     private readonly TimeSpan _gap;
     private ITimer? _timer;
     private int _next;
 
-    public HomeVideoScheduler(ShellViewModel shell, IReadOnlyList<string> videos)
+    public HomeVideoScheduler(ShellViewModel shell, IReadOnlyList<string> videos) : this(shell, () => videos ?? [])
+    {
+    }
+
+    /// <summary>The list is asked again before each video (it changes with downloads, the date and the backoffice).</summary>
+    public HomeVideoScheduler(ShellViewModel shell, Func<IReadOnlyList<string>> videos)
     {
         _shell = shell ?? throw new ArgumentNullException(nameof(shell));
-        _videos = videos ?? [];
+        _videos = videos ?? throw new ArgumentNullException(nameof(videos));
         _gap = TimeSpan.FromSeconds(shell.Context.Options.HomeScreen.SecondsBetweenVideos);
         _shell.PropertyChanged += OnShellChanged;
         if (_shell.IsHome) Arm();
@@ -70,7 +75,6 @@ public sealed class HomeVideoScheduler : IDisposable
     private void Arm()
     {
         Disarm();
-        if (_videos.Count == 0) return;
         _timer = _shell.Context.Clock.CreateTimer(_ => _shell.Ui.Post(Play), null, _gap, Timeout.InfiniteTimeSpan);
     }
 
@@ -82,9 +86,15 @@ public sealed class HomeVideoScheduler : IDisposable
 
     private void Play()
     {
-        if (!_shell.IsHome || IsPlaying || _videos.Count == 0) return;
+        if (!_shell.IsHome || IsPlaying) return;
+        var videos = _videos();
+        if (videos.Count == 0)
+        {
+            Arm(); // none today: look again after the usual pause
+            return;
+        }
         IsPlaying = true;
-        PlayRequested?.Invoke(this, _videos[_next++ % _videos.Count]);
+        PlayRequested?.Invoke(this, videos[_next++ % videos.Count]);
     }
 
     public void Dispose()

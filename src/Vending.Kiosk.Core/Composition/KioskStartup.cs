@@ -66,9 +66,14 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         var machines = services.GetService<Hardware.Abstractions.Machines.IMachineMonitor>();
         if (machines is not null) await machines.RefreshAsync(cancellationToken).ConfigureAwait(false);
 
+        // Missing pictures / videos come from the media server, in the background (the kiosk opens without them).
+        var media = services.GetRequiredService<Media.MediaLibrary>();
+        media.Start(options.Media.SyncMinutes > 0 ? TimeSpan.FromMinutes(options.Media.SyncMinutes) : Timeout.InfiniteTimeSpan);
+
         var context = new KioskContext(options, catalog, inventory, clock, journal, card, cash)
         {
             Machines = machines,
+            Media = media,
             Log = services.GetService<ILoggerFactory>()?.CreateLogger("Kiosk"),
         };
         context.Admin = new StockAdministration(services.GetRequiredService<InventoryStore>(),

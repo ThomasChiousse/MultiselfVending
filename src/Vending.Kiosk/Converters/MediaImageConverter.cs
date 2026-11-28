@@ -14,7 +14,7 @@ namespace Vending.Kiosk.Converters;
 /// </summary>
 public sealed class MediaImageConverter : IValueConverter
 {
-    private static readonly ConcurrentDictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Lazy<ImageSource> LogoPlaceholder = new(() =>
         Load(new Uri("pack://application:,,,/Assets/Images/logo_holder.png"))!);
 
@@ -24,9 +24,17 @@ public sealed class MediaImageConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var isLogo = string.Equals(parameter as string, "logo", StringComparison.OrdinalIgnoreCase);
-        var image = value is string { Length: > 0 } path
-            ? Cache.GetOrAdd((isLogo ? "logo:" : "") + path, _ => Resolve(path, isLogo))
-            : null;
+        ImageSource? image = null;
+        if (value is string { Length: > 0 } path)
+        {
+            // Only found pictures are kept: a missing one may be downloaded from the media server a bit later.
+            var key = (isLogo ? "logo:" : "") + path;
+            if (!Cache.TryGetValue(key, out image))
+            {
+                image = Resolve(path, isLogo);
+                if (image is not null) Cache[key] = image;
+            }
+        }
         return image ?? (isLogo ? LogoPlaceholder.Value : null);
     }
 
