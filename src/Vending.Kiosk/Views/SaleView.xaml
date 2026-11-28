@@ -1,0 +1,58 @@
+<UserControl x:Class="Vending.Kiosk.Views.SaleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid Margin="60">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Text="{Binding TotalText}" FontSize="90" FontWeight="Bold" Foreground="{StaticResource Primary}" TextAlignment="Center" />
+
+    <StackPanel Grid.Row="1" Margin="0,30" Visibility="{Binding Phase, Converter={StaticResource EqualsToVisible}, ConverterParameter=Problem, FallbackValue=Collapsed}">
+      <TextBlock Text="{Binding ProblemText}" FontSize="52" FontWeight="Bold" Foreground="{StaticResource Danger}" TextAlignment="Center" />
+      <Button Style="{StaticResource TouchButton}" Content="{Binding L[Sale.Retry]}" Command="{Binding RetryCommand}" Margin="0,40,0,10" />
+      <Button Style="{StaticResource SecondaryButton}" Content="{Binding L[Sale.OtherPayment]}" Command="{Binding OtherPaymentCommand}"
+              Visibility="{Binding CanUseOtherPayment, Converter={StaticResource BoolToVisible}}" />
+      <Button Style="{StaticResource SecondaryButton}" Content="{Binding L[Common.Back]}" Command="{Binding BackToCartCommand}" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Margin="0,30">
+      <StackPanel.Style>
+        <Style TargetType="StackPanel">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Phase}" Value="Problem"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </StackPanel.Style>
+      <TextBlock Text="{Binding Instruction}" FontSize="52" FontWeight="SemiBold" TextAlignment="Center" />
+      <StackPanel Visibility="{Binding InsertedText, Converter={StaticResource NullToCollapsed}}" Margin="0,30,0,0">
+        <TextBlock Text="{Binding InsertedText}" FontSize="44" TextAlignment="Center" />
+        <TextBlock Text="{Binding RemainingText}" FontSize="44" FontWeight="Bold" Foreground="{StaticResource Accent}" TextAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+
+    <ItemsControl Grid.Row="2" ItemsSource="{Binding Units}" Margin="0,20">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Style="{StaticResource Card}" Margin="0,8" Padding="24,16">
+            <DockPanel>
+              <TextBlock x:Name="State" DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="Bold" Foreground="{StaticResource TextMuted}" />
+              <TextBlock Text="{Binding Name}" />
+            </DockPanel>
+          </Border>
+          <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding State}" Value="Falling"><Setter TargetName="State" Property="Foreground" Value="{StaticResource Primary}" /></DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="Delivered"><Setter TargetName="State" Property="Foreground" Value="{StaticResource Success}" /></DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="Failed"><Setter TargetName="State" Property="Foreground" Value="{StaticResource Danger}" /></DataTrigger>
+          </DataTemplate.Triggers>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Button Grid.Row="3" Style="{StaticResource SecondaryButton}" Content="{Binding L[Common.Cancel]}" Command="{Binding CancelCommand}"
+            HorizontalAlignment="Left" Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisible}}" />
+  </Grid>
+</UserControl>

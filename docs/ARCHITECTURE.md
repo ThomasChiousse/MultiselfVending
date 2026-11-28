@@ -48,11 +48,12 @@ src/
   Vending.Hardware.Pico          Pico 2 GPIO client + firmware v2 (firmware/main.py)  ✅
   Vending.Hardware.AgeCheck      ICU Lite (REST on LAN), Multi24sur7 QR              ⏳
   Vending.Hardware.Printing      USB receipt printer (model to identify)              ⏳
-  Vending.Hardware.Simulators    fakes for every device, selectable in config        ⏳
+  Vending.Hardware.Simulators    fakes for every device, selectable in config        ✅
   Vending.Application            cash session, card sale, dispense orchestrator, crash recovery, configuration ✅; sync, monitors ⏳
   Vending.Persistence            EF Core + SQL Server: model, migration, stores, sale journal ✅
   Vending.Contracts              DTOs shared by API ⇄ kiosk ⇄ backoffice              ⏳
-  Vending.Kiosk                  WPF, MVVM (CommunityToolkit.Mvvm), Generic Host     ⏳
+  Vending.Kiosk.Core             screen logic (view models), localization, composition — no WPF, tested headless ✅
+  Vending.Kiosk                  WPF views, 1080×1920, simulator panel               🟡 builds; not yet run on Windows
   Vending.Api                    ASP.NET Core REST + SignalR                          ⏳
 tests/                           one test project per src project
 ```
