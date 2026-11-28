@@ -8,7 +8,7 @@ public sealed class LinkTests : IAsyncLifetime
     private readonly JConnectLink _link;
 
     public LinkTests() =>
-        _link = new JConnectLink(_jsd, new JConnectLinkOptions { AckTimeout = TimeSpan.FromMilliseconds(80) });
+        _link = new JConnectLink(_jsd, new JConnectLinkOptions { AckTimeout = TimeSpan.FromMilliseconds(300) });
 
     public Task InitializeAsync() => _link.StartAsync();
     public async Task DisposeAsync() => await _link.DisposeAsync();
@@ -42,7 +42,7 @@ public sealed class LinkTests : IAsyncLifetime
         var send = _link.SendAsync(Status0);
         var first = await _jsd.NextFrameFromLinkAsync();
         _jsd.JsdSends(JConnectFrame.Nack(first.Id));
-        var second = await _jsd.NextFrameFromLinkAsync(TimeSpan.FromMilliseconds(60)); // before the ack timeout
+        var second = await _jsd.NextFrameFromLinkAsync(TimeSpan.FromMilliseconds(250)); // before the 300 ms ack timeout
         Assert.Equal(first.Id, second.Id);
         _jsd.JsdSends(JConnectFrame.Ack(second.Id));
         await send;

@@ -123,7 +123,7 @@ public class DispenseOrchestratorTests
     public async Task Sends_several_requests_at_once_but_respects_the_limit()
     {
         var channels = Enumerable.Range(0, 6).Select(i => new ChannelStock(A(11, i), [new(1, 1, null)]));
-        var machine = new FakeDispenser { Delay = TimeSpan.FromMilliseconds(40) };
+        var machine = new FakeDispenser { Delay = TimeSpan.FromMilliseconds(400) }; // long enough to overlap even on a busy machine
         var report = await new DispenseOrchestrator(machine, new DispenseOrchestratorOptions { MaxConcurrentDispenses = 3 })
             .RunAsync(new Inventory(channels), new Dictionary<int, int> { [1] = 6 }, Light, Today);
 
