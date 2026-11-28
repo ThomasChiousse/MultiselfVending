@@ -52,9 +52,11 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[DistributionV8] MasterMode`, `NouvelleInterface`, `[MWSettings] Test_GPIO`, `[Douchettes] Caplock`, `QrCodeC` | legacy switches |
 | `[SKIN] BURALISTE`, `TOUSACCESS`, `TOUSLIQUID`, `CUSTOM`, `ADRESSESITEWWW`, `BCA` | previous business, not used here |
 | `[WATCHDOG]` | replaced by a Windows service / scheduled-task watchdog (to design) |
+| `[RECHARGE]` | account top-up from the kiosk is no longer offered |
+| `[CARTE] Prefixe` | no longer used |
+| `[Extensions] Casiers`, `PathExeCasiers` | lockers are no longer used (can be added back: the JSD drives them as machine 3) |
+| `[DistributionV8] ModeEtudiant` | no longer relevant |
 
 ## To confirm
 
-- `[RECHARGE]` (top-up amounts 10/20/30 € with a free bonus): is topping up an account from the kiosk still a feature?
-- `[Extensions] Casiers` (lockers): do any shops have lockers on the JSD?
-- `[CARTE] Prefixe`, `[AGE] CARTEOBLIGATOIRE`, `[DistributionV8] ModeEtudiant`, `[SPECIAL] BLOACC`: still used?
+- `[AGE] CARTEOBLIGATOIRE`, `[SPECIAL] BLOACC`: still used?

@@ -63,6 +63,24 @@ public class MpaBridgeTerminalTests
     }
 
     [Fact]
+    public async Task Release_is_a_register_for_zero()
+    {
+        await using var bridge = new FakeBridge(r => r["command"]!.GetValue<string>() == "AUTHORIZE"
+            ? Approved(Id(r), "INITIALIZATION", "500")
+            : Approved(Id(r), "COMPLETION", "0"));
+        using var terminal = new MpaBridgeTerminal(bridge.Options());
+
+        var auth = await terminal.AuthorizeAsync(5m);
+        var release = await terminal.CompleteAsync(auth, 0m);
+
+        Assert.True(release.IsApproved);
+        Assert.Equal(0m, release.Amount);
+        Assert.Equal("REGISTER", bridge.Requests[1]["command"]!.GetValue<string>());
+        Assert.Equal(0, bridge.Requests[1]["amount"]!.GetValue<long>());
+        Assert.Equal(auth.Reference, bridge.Requests[1]["transactionUniqueId"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Customer_abort_is_cancelled_not_error()
     {
         await using var bridge = new FakeBridge(r => Cancelled(Id(r)));

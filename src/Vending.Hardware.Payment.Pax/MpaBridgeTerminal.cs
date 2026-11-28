@@ -62,7 +62,7 @@ public sealed partial class MpaBridgeTerminal(MpaBridgeOptions options, ILogger<
         if (finalAmount > authorization.Amount)
             throw new ArgumentOutOfRangeException(nameof(finalAmount), "Cannot debit more than was authorised.");
 
-        // Assumption to confirm: REGISTER with amount 0 releases the pre-authorisation.
+        // Bridge contract: REGISTER with amount 0 releases the pre-authorisation (nothing is debited).
         var request = new MpaRequest
         {
             RequestId = NewId(), Command = "REGISTER", Token = options.Token,
