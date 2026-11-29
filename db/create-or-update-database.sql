@@ -11,11 +11,11 @@ GO
 BEGIN TRANSACTION;
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Categories] (
-        [Id] int NOT NULL,
+        [Id] int NOT NULL IDENTITY,
         [ParentId] int NULL,
         [Name] nvarchar(max) NOT NULL,
         [SortOrder] int NOT NULL,
@@ -28,7 +28,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Channels] (
@@ -36,19 +36,19 @@ BEGIN
         [Machine] int NOT NULL,
         [Tray] int NOT NULL,
         [Channel] int NOT NULL,
-        [Capacity] int NULL,
         [IsBlocked] bit NOT NULL,
+        [IsPresent] bit NOT NULL DEFAULT CAST(1 AS bit),
         CONSTRAINT [PK_Channels] PRIMARY KEY ([Id])
     );
 END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [HappyHours] (
-        [Id] int NOT NULL,
+        [Id] int NOT NULL IDENTITY,
         [Name] nvarchar(100) NOT NULL,
         [Percent] decimal(10,2) NOT NULL,
         [DaysMask] int NOT NULL,
@@ -63,11 +63,46 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [HomeVideos] (
+        [Id] int NOT NULL IDENTITY,
+        [FileName] nvarchar(400) NOT NULL,
+        [IsEnabled] bit NOT NULL,
+        [SortOrder] int NOT NULL,
+        [ShowFrom] int NULL,
+        [ShowUntil] int NULL,
+        CONSTRAINT [PK_HomeVideos] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [MediaServer] (
+        [Id] int NOT NULL,
+        [IsEnabled] bit NOT NULL,
+        [Host] nvarchar(200) NOT NULL,
+        [Port] int NOT NULL,
+        [UserName] nvarchar(200) NOT NULL,
+        [Password] nvarchar(200) NOT NULL,
+        [UseTls] bit NOT NULL,
+        [ImageFolder] nvarchar(400) NOT NULL,
+        [VideoFolder] nvarchar(400) NOT NULL,
+        CONSTRAINT [PK_MediaServer] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Menus] (
-        [Id] int NOT NULL,
+        [Id] int NOT NULL IDENTITY,
         [Name] nvarchar(max) NOT NULL,
         [Description] nvarchar(max) NULL,
         [PriceInclVat] decimal(10,2) NOT NULL,
@@ -79,7 +114,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Sales] (
@@ -105,11 +140,29 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [TemperatureReadings] (
+        [Id] bigint NOT NULL IDENTITY,
+        [Machine] int NOT NULL,
+        [At] datetimeoffset NOT NULL,
+        [Temperature] decimal(10,2) NULL,
+        [Setpoint] decimal(10,2) NULL,
+        [CoolUnitOn] bit NULL,
+        [DoorOpen] bit NOT NULL,
+        [Synced] bit NOT NULL,
+        CONSTRAINT [PK_TemperatureReadings] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [VatRates] (
-        [Id] int NOT NULL,
+        [Id] int NOT NULL IDENTITY,
         [Code] nvarchar(20) NOT NULL,
         [Percent] decimal(10,2) NOT NULL,
         CONSTRAINT [PK_VatRates] PRIMARY KEY ([Id])
@@ -118,7 +171,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [StockMovements] (
@@ -138,11 +191,11 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [MenuSteps] (
-        [Id] int NOT NULL,
+        [Id] int NOT NULL IDENTITY,
         [MenuId] int NOT NULL,
         [Name] nvarchar(max) NOT NULL,
         [SortOrder] int NOT NULL,
@@ -155,7 +208,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [DispenseAttempts] (
@@ -178,7 +231,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [SaleLines] (
@@ -200,7 +253,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [SaleUnits] (
@@ -217,11 +270,11 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Products] (
-        [Id] int NOT NULL,
+        [Id] int NOT NULL IDENTITY,
         [CategoryId] int NOT NULL,
         [Barcode] nvarchar(64) NULL,
         [Name] nvarchar(max) NOT NULL,
@@ -248,7 +301,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [GlobalRecommendations] (
@@ -261,7 +314,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [HappyHourProducts] (
@@ -275,7 +328,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [MenuOptions] (
@@ -290,7 +343,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [ProductAssociations] (
@@ -305,7 +358,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE TABLE [StockBatches] (
@@ -323,7 +376,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Categories_ParentId] ON [Categories] ([ParentId]);
@@ -331,7 +384,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE UNIQUE INDEX [IX_Channels_Machine_Tray_Channel] ON [Channels] ([Machine], [Tray], [Channel]);
@@ -339,7 +392,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_DispenseAttempts_ChannelId] ON [DispenseAttempts] ([ChannelId]);
@@ -347,7 +400,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_DispenseAttempts_SaleId] ON [DispenseAttempts] ([SaleId]);
@@ -355,7 +408,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_HappyHourProducts_ProductId] ON [HappyHourProducts] ([ProductId]);
@@ -363,7 +416,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_MenuOptions_ProductId] ON [MenuOptions] ([ProductId]);
@@ -371,7 +424,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_MenuSteps_MenuId] ON [MenuSteps] ([MenuId]);
@@ -379,7 +432,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_ProductAssociations_AssociatedProductId] ON [ProductAssociations] ([AssociatedProductId]);
@@ -387,7 +440,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Products_Barcode] ON [Products] ([Barcode]);
@@ -395,7 +448,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Products_CategoryId] ON [Products] ([CategoryId]);
@@ -403,7 +456,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Products_VatRateId] ON [Products] ([VatRateId]);
@@ -411,7 +464,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_SaleLines_SaleId] ON [SaleLines] ([SaleId]);
@@ -419,7 +472,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Sales_Status] ON [Sales] ([Status]);
@@ -427,7 +480,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Sales_Synced] ON [Sales] ([Synced]);
@@ -435,7 +488,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_SaleUnits_SaleId] ON [SaleUnits] ([SaleId]);
@@ -443,7 +496,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE UNIQUE INDEX [IX_StockBatches_ChannelId_Position] ON [StockBatches] ([ChannelId], [Position]);
@@ -451,7 +504,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_StockBatches_ProductId] ON [StockBatches] ([ProductId]);
@@ -459,7 +512,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_StockMovements_ChannelId] ON [StockMovements] ([ChannelId]);
@@ -467,7 +520,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_StockMovements_Synced] ON [StockMovements] ([Synced]);
@@ -475,73 +528,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
-)
-BEGIN
-    CREATE UNIQUE INDEX [IX_VatRates_Code] ON [VatRates] ([Code]);
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128185147_InitialCreate'
-)
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128185147_InitialCreate', N'10.0.15');
-END;
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128211732_RemoveChannelCapacity'
-)
-BEGIN
-    DECLARE @var nvarchar(max);
-    SELECT @var = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Channels]') AND [c].[name] = N'Capacity');
-    IF @var IS NOT NULL EXEC(N'ALTER TABLE [Channels] DROP CONSTRAINT ' + @var + ';');
-    ALTER TABLE [Channels] DROP COLUMN [Capacity];
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128211732_RemoveChannelCapacity'
-)
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128211732_RemoveChannelCapacity', N'10.0.15');
-END;
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
-)
-BEGIN
-    CREATE TABLE [TemperatureReadings] (
-        [Id] bigint NOT NULL IDENTITY,
-        [Machine] int NOT NULL,
-        [At] datetimeoffset NOT NULL,
-        [Temperature] decimal(10,2) NULL,
-        [Setpoint] decimal(10,2) NULL,
-        [CoolUnitOn] bit NULL,
-        [DoorOpen] bit NOT NULL,
-        [Synced] bit NOT NULL,
-        CONSTRAINT [PK_TemperatureReadings] PRIMARY KEY ([Id])
-    );
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_TemperatureReadings_Machine_At] ON [TemperatureReadings] ([Machine], [At]);
@@ -549,7 +536,7 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_TemperatureReadings_Synced] ON [TemperatureReadings] ([Synced]);
@@ -557,80 +544,19 @@ END;
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128215346_AddTemperatureReadings'
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_VatRates_Code] ON [VatRates] ([Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129144343_InitialCreate'
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128215346_AddTemperatureReadings', N'10.0.15');
-END;
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128224704_AddChannelPresence'
-)
-BEGIN
-    ALTER TABLE [Channels] ADD [IsPresent] bit NOT NULL DEFAULT CAST(1 AS bit);
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128224704_AddChannelPresence'
-)
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128224704_AddChannelPresence', N'10.0.15');
-END;
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128232237_AddMediaServerAndHomeVideos'
-)
-BEGIN
-    CREATE TABLE [HomeVideos] (
-        [Id] int NOT NULL,
-        [FileName] nvarchar(400) NOT NULL,
-        [IsEnabled] bit NOT NULL,
-        [SortOrder] int NOT NULL,
-        [ShowFrom] int NULL,
-        [ShowUntil] int NULL,
-        CONSTRAINT [PK_HomeVideos] PRIMARY KEY ([Id])
-    );
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128232237_AddMediaServerAndHomeVideos'
-)
-BEGIN
-    CREATE TABLE [MediaServer] (
-        [Id] int NOT NULL,
-        [IsEnabled] bit NOT NULL,
-        [Host] nvarchar(200) NOT NULL,
-        [Port] int NOT NULL,
-        [UserName] nvarchar(200) NOT NULL,
-        [Password] nvarchar(200) NOT NULL,
-        [UseTls] bit NOT NULL,
-        [ImageFolder] nvarchar(400) NOT NULL,
-        [VideoFolder] nvarchar(400) NOT NULL,
-        CONSTRAINT [PK_MediaServer] PRIMARY KEY ([Id])
-    );
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261128232237_AddMediaServerAndHomeVideos'
-)
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128232237_AddMediaServerAndHomeVideos', N'10.0.15');
+    VALUES (N'20261129144343_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;

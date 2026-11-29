@@ -15,9 +15,10 @@ WHEN NOT MATCHED THEN INSERT ([Id], [IsEnabled], [Host], [Port], [UserName], [Pa
 -- Home videos (file names relative to VideoFolder on the server and media/videos on the kiosk).
 -- ShowFrom / ShowUntil = yearly period as MMdd (NULL / NULL = all year; 1215 → 106 crosses the new year).
 -- IsEnabled = 0 turns a video off without deleting it.
--- INSERT INTO [HomeVideos] ([Id], [FileName], [IsEnabled], [SortOrder], [ShowFrom], [ShowUntil]) VALUES
---     (1, N'presentation.mp4', 1, 1, NULL, NULL),
---     (2, N'noel.mp4',         1, 0, 1201, 1231);
+-- SortOrder = play order (smallest first). Ids are generated: do not give one.
+-- INSERT INTO [HomeVideos] ([FileName], [IsEnabled], [SortOrder], [ShowFrom], [ShowUntil]) VALUES
+--     (N'presentation.mp4', 1, 1, NULL, NULL),
+--     (N'noel.mp4',         1, 0, 1201, 1231);
 
 -- Catalogue pictures: just put the file name in the image fields, e.g.
 -- UPDATE [Products] SET [ImagePaths] = N'["coca-33cl.png"]' WHERE [Id] = 10;

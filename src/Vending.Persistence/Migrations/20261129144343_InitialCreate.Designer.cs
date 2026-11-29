@@ -12,8 +12,8 @@ using Vending.Persistence;
 namespace Vending.Persistence.Migrations
 {
     [DbContext(typeof(VendingDbContext))]
-    [Migration("20261128232237_AddMediaServerAndHomeVideos")]
-    partial class AddMediaServerAndHomeVideos
+    [Migration("20261129144343_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -28,7 +28,10 @@ namespace Vending.Persistence.Migrations
             modelBuilder.Entity("Vending.Persistence.Entities.CategoryEntity", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("ImagePath")
                         .HasMaxLength(400)
@@ -151,7 +154,10 @@ namespace Vending.Persistence.Migrations
             modelBuilder.Entity("Vending.Persistence.Entities.HappyHourEntity", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("DaysMask")
                         .HasColumnType("int");
@@ -203,7 +209,10 @@ namespace Vending.Persistence.Migrations
             modelBuilder.Entity("Vending.Persistence.Entities.HomeVideoEntity", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("FileName")
                         .IsRequired()
@@ -274,7 +283,10 @@ namespace Vending.Persistence.Migrations
             modelBuilder.Entity("Vending.Persistence.Entities.MenuEntity", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
@@ -320,7 +332,10 @@ namespace Vending.Persistence.Migrations
             modelBuilder.Entity("Vending.Persistence.Entities.MenuStepEntity", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("MaxChoices")
                         .HasColumnType("int");
@@ -366,7 +381,10 @@ namespace Vending.Persistence.Migrations
             modelBuilder.Entity("Vending.Persistence.Entities.ProductEntity", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Barcode")
                         .HasMaxLength(64)
@@ -706,7 +724,10 @@ namespace Vending.Persistence.Migrations
             modelBuilder.Entity("Vending.Persistence.Entities.VatRateEntity", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()

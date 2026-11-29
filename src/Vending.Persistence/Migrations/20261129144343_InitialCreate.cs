@@ -15,7 +15,8 @@ namespace Vending.Persistence.Migrations
                 name: "Categories",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     ParentId = table.Column<int>(type: "int", nullable: true),
                     Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     SortOrder = table.Column<int>(type: "int", nullable: false),
@@ -42,8 +43,8 @@ namespace Vending.Persistence.Migrations
                     Machine = table.Column<int>(type: "int", nullable: false),
                     Tray = table.Column<int>(type: "int", nullable: false),
                     Channel = table.Column<int>(type: "int", nullable: false),
-                    Capacity = table.Column<int>(type: "int", nullable: true),
-                    IsBlocked = table.Column<bool>(type: "bit", nullable: false)
+                    IsBlocked = table.Column<bool>(type: "bit", nullable: false),
+                    IsPresent = table.Column<bool>(type: "bit", nullable: false, defaultValue: true)
                 },
                 constraints: table =>
                 {
@@ -54,7 +55,8 @@ namespace Vending.Persistence.Migrations
                 name: "HappyHours",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Percent = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
                     DaysMask = table.Column<int>(type: "int", nullable: false),
@@ -70,10 +72,47 @@ namespace Vending.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Menus",
+                name: "HomeVideos",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    FileName = table.Column<string>(type: "nvarchar(400)", maxLength: 400, nullable: false),
+                    IsEnabled = table.Column<bool>(type: "bit", nullable: false),
+                    SortOrder = table.Column<int>(type: "int", nullable: false),
+                    ShowFrom = table.Column<int>(type: "int", nullable: true),
+                    ShowUntil = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_HomeVideos", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MediaServer",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false),
+                    IsEnabled = table.Column<bool>(type: "bit", nullable: false),
+                    Host = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Port = table.Column<int>(type: "int", nullable: false),
+                    UserName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Password = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    UseTls = table.Column<bool>(type: "bit", nullable: false),
+                    ImageFolder = table.Column<string>(type: "nvarchar(400)", maxLength: 400, nullable: false),
+                    VideoFolder = table.Column<string>(type: "nvarchar(400)", maxLength: 400, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MediaServer", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Menus",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     PriceInclVat = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
@@ -112,10 +151,30 @@ namespace Vending.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "TemperatureReadings",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Machine = table.Column<int>(type: "int", nullable: false),
+                    At = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    Temperature = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: true),
+                    Setpoint = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: true),
+                    CoolUnitOn = table.Column<bool>(type: "bit", nullable: true),
+                    DoorOpen = table.Column<bool>(type: "bit", nullable: false),
+                    Synced = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TemperatureReadings", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "VatRates",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     Code = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     Percent = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false)
                 },
@@ -154,7 +213,8 @@ namespace Vending.Persistence.Migrations
                 name: "MenuSteps",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     MenuId = table.Column<int>(type: "int", nullable: false),
                     Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     SortOrder = table.Column<int>(type: "int", nullable: false),
@@ -259,7 +319,8 @@ namespace Vending.Persistence.Migrations
                 name: "Products",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     CategoryId = table.Column<int>(type: "int", nullable: false),
                     Barcode = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
                     Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
@@ -515,6 +576,16 @@ namespace Vending.Persistence.Migrations
                 column: "Synced");
 
             migrationBuilder.CreateIndex(
+                name: "IX_TemperatureReadings_Machine_At",
+                table: "TemperatureReadings",
+                columns: new[] { "Machine", "At" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TemperatureReadings_Synced",
+                table: "TemperatureReadings",
+                column: "Synced");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_VatRates_Code",
                 table: "VatRates",
                 column: "Code",
@@ -534,6 +605,12 @@ namespace Vending.Persistence.Migrations
                 name: "HappyHourProducts");
 
             migrationBuilder.DropTable(
+                name: "HomeVideos");
+
+            migrationBuilder.DropTable(
+                name: "MediaServer");
+
+            migrationBuilder.DropTable(
                 name: "MenuOptions");
 
             migrationBuilder.DropTable(
@@ -550,6 +627,9 @@ namespace Vending.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "StockMovements");
+
+            migrationBuilder.DropTable(
+                name: "TemperatureReadings");
 
             migrationBuilder.DropTable(
                 name: "HappyHours");

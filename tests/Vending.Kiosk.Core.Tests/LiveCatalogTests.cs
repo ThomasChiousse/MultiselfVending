@@ -44,13 +44,13 @@ public sealed class LiveCatalogTests : IDisposable
             var model = db.Products.AsNoTracking().Single(p => p.Id == 10);
             db.Products.Add(new ProductEntity
             {
-                Id = 999, CategoryId = model.CategoryId, VatRateId = model.VatRateId, SalePriceInclVat = 2.5m,
+                CategoryId = model.CategoryId, VatRateId = model.VatRateId, SalePriceInclVat = 2.5m,
                 Name = new Translations { ["fr"] = "Limonade artisanale" },
             });
         });
 
         k.Shell.OpenManager(0);
-        await Kiosk.Until(() => k.Context.Catalog.FindProduct(999) is not null);
+        await Kiosk.Until(() => k.Context.Catalog.Products.Values.Any(p => p.Name.ToString() == "Limonade artisanale" && p.Id > 41));   // id generated
         ((ManagerViewModel)k.Shell.Current).OpenChannel(new Domain.Stock.ChannelAddress(0, 11, 0));
         var editor = (ChannelEditorViewModel)k.Shell.Overlay!;
         editor.SelectLetterCommand.Execute("L");

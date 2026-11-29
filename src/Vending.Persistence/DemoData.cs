@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Vending.Persistence.Entities;
 
 namespace Vending.Persistence;
@@ -13,14 +14,52 @@ public static class DemoData
         ArgumentNullException.ThrowIfNull(db);
         if (db.Products.Any()) return;
 
+        // The demo keeps fixed ids (screens and tests refer to them): SQL Server needs IDENTITY_INSERT for that,
+        // one table at a time, on one connection.
+        db.Database.OpenConnection();
+        try
+        {
+            SeedTables(db, today);
+        }
+        finally
+        {
+            db.Database.CloseConnection();
+        }
+    }
+
+    private static void Save(VendingDbContext db, string? identityTable = null)
+    {
+        var sqlServer = identityTable is not null && db.Database.IsSqlServer();
+        if (sqlServer) db.Database.ExecuteSqlRaw(IdentityInsert(identityTable!, on: true));
+        try
+        {
+            db.SaveChanges();
+        }
+        finally
+        {
+            if (sqlServer) db.Database.ExecuteSqlRaw(IdentityInsert(identityTable!, on: false));
+        }
+    }
+
+    private static string IdentityInsert(string table, bool on) => table switch
+    {
+        "VatRates" or "Categories" or "Products" or "HappyHours" or "Menus" or "MenuSteps"
+            => "SET IDENTITY_INSERT [" + table + "] " + (on ? "ON" : "OFF"),
+        _ => throw new ArgumentOutOfRangeException(nameof(table)),
+    };
+
+    private static void SeedTables(VendingDbContext db, DateOnly today)
+    {
+
         db.VatRates.AddRange(
             new VatRateEntity { Id = 1, Code = "REDUIT", Percent = 5.5m },
             new VatRateEntity { Id = 2, Code = "INTERMEDIAIRE", Percent = 10m },
             new VatRateEntity { Id = 3, Code = "NORMAL", Percent = 20m });
+        Save(db, "VatRates");
 
         db.Categories.AddRange(
             Cat(1, "Boissons", "Drinks", 1, "cannette.png"), Cat(2, "Snacks", "Snacks", 2, "chips.png"), Cat(3, "Plats", "Meals", 3), Cat(4, "Desserts", "Desserts", 4));
-        db.SaveChanges();
+        Save(db, "Categories");
 
         db.Products.AddRange(
             P(10, 1, "Eau minérale 50 cl", "Still water 50 cl", 1.00m, 1, 0.35m),
@@ -36,7 +75,7 @@ public static class DemoData
             P(33, 3, "Lasagnes à réchauffer", "Lasagne (to heat up)", 6.90m, 2, 3.20m, perishable: true, heavy: true, microwave: 120),
             P(40, 4, "Yaourt aux fruits", "Fruit yoghurt", 1.30m, 1, 0.50m, perishable: true),
             P(41, 4, "Tarte au citron", "Lemon tart", 2.80m, 1, 1.20m, perishable: true));
-        db.SaveChanges();
+        Save(db, "Products");
 
         db.GlobalRecommendations.Add(new GlobalRecommendationEntity { ProductId = 22, SortOrder = 0 });
         db.HappyHours.Add(new HappyHourEntity
@@ -44,17 +83,18 @@ public static class DemoData
             Id = 1, Name = "Goûter", Percent = 20, DaysMask = 0b111_1111, Start = new TimeOnly(15, 0), End = new TimeOnly(17, 0),
             Products = [new() { ProductId = 21 }, new() { ProductId = 22 }, new() { ProductId = 41 }],
         });
+        Save(db, "HappyHours");
         db.Menus.Add(new MenuEntity
         {
             Id = 1, Name = T("Formule midi", "Lunch deal"), Description = T("Plat + boisson + dessert", "Main + drink + dessert"),
             PriceInclVat = 8.50m,
-            Steps =
-            [
-                new MenuStepEntity { Id = 1, Name = T("Plat", "Main"), SortOrder = 0, Options = [Opt(30), Opt(31, 0.50m), Opt(32)] },
-                new MenuStepEntity { Id = 2, Name = T("Boisson", "Drink"), SortOrder = 1, Options = [Opt(10), Opt(11), Opt(12, 0.50m)] },
-                new MenuStepEntity { Id = 3, Name = T("Dessert", "Dessert"), SortOrder = 2, Options = [Opt(40), Opt(41, 0.30m)] },
-            ],
         });
+        Save(db, "Menus");
+        db.Set<MenuStepEntity>().AddRange(
+            new MenuStepEntity { Id = 1, MenuId = 1, Name = T("Plat", "Main"), SortOrder = 0, Options = [Opt(30), Opt(31, 0.50m), Opt(32)] },
+            new MenuStepEntity { Id = 2, MenuId = 1, Name = T("Boisson", "Drink"), SortOrder = 1, Options = [Opt(10), Opt(11), Opt(12, 0.50m)] },
+            new MenuStepEntity { Id = 3, MenuId = 1, Name = T("Dessert", "Dessert"), SortOrder = 2, Options = [Opt(40), Opt(41, 0.30m)] });
+        Save(db, "MenuSteps");
 
         // Machine 0: trays 11 (bottom) to 15, a few channels each.
         db.Channels.AddRange(
