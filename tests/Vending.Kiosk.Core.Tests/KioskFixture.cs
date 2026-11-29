@@ -20,7 +20,7 @@ internal sealed class Kiosk : IAsyncDisposable
     public IServiceProvider Services => _services;
 
     public static async Task<Kiosk> StartAsync(TimeProvider? clock = null, Dictionary<string, string?>? overrides = null,
-        Microsoft.Extensions.Logging.ILoggerProvider? logs = null)
+        Microsoft.Extensions.Logging.ILoggerProvider? logs = null, Action<IServiceCollection>? configure = null)
     {
         var k = new Kiosk();
         var settings = new Dictionary<string, string?>
@@ -47,6 +47,7 @@ internal sealed class Kiosk : IAsyncDisposable
             if (logs is not null) b.AddProvider(logs);
         }).AddKiosk(config);
         if (clock is not null) services.AddSingleton(clock);
+        configure?.Invoke(services);
         k._services = services.BuildServiceProvider();
         k.Sim = k._services.GetRequiredService<SimulatorDevices>();
         k.Context = await k._services.GetRequiredService<KioskStartup>().StartAsync();

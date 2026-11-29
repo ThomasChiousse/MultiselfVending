@@ -176,33 +176,6 @@ public sealed class MediaTests : IAsyncDisposable
         Assert.False(await connection.DownloadAsync("/images/nope.png", Path.Combine(_root, "nope.png")));
     }
 
-    private sealed class FakeRemote : Dictionary<string, byte[]>, IMediaRemote
-    {
-        public bool Unreachable { get; set; }
-        public string? LastServer { get; private set; }
-        public List<string> Requested { get; } = [];
-
-        public Task<IMediaConnection> ConnectAsync(MediaServerSettings server, CancellationToken cancellationToken = default)
-        {
-            LastServer = server.ToString();
-            if (Unreachable) throw new SocketException((int)SocketError.ConnectionRefused);
-            return Task.FromResult<IMediaConnection>(new Connection(this));
-        }
-
-        private sealed class Connection(FakeRemote files) : IMediaConnection
-        {
-            public async Task<bool> DownloadAsync(string remotePath, string localPath, CancellationToken cancellationToken = default)
-            {
-                files.Requested.Add(remotePath);
-                if (!files.TryGetValue(remotePath, out var bytes)) return false;
-                await File.WriteAllBytesAsync(localPath, bytes, cancellationToken);
-                return true;
-            }
-
-            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-        }
-    }
-
     private sealed class LocalFtpServer(Process process, int port) : IAsyncDisposable
     {
         public int Port { get; } = port;
@@ -256,5 +229,32 @@ public sealed class MediaTests : IAsyncDisposable
             await process.WaitForExitAsync();
             process.Dispose();
         }
+    }
+}
+
+internal sealed class FakeRemote : Dictionary<string, byte[]>, IMediaRemote
+{
+    public bool Unreachable { get; set; }
+    public string? LastServer { get; private set; }
+    public List<string> Requested { get; } = [];
+
+    public Task<IMediaConnection> ConnectAsync(MediaServerSettings server, CancellationToken cancellationToken = default)
+    {
+        LastServer = server.ToString();
+        if (Unreachable) throw new SocketException((int)SocketError.ConnectionRefused);
+        return Task.FromResult<IMediaConnection>(new Connection(this));
+    }
+
+    private sealed class Connection(FakeRemote files) : IMediaConnection
+    {
+        public async Task<bool> DownloadAsync(string remotePath, string localPath, CancellationToken cancellationToken = default)
+        {
+            files.Requested.Add(remotePath);
+            if (!files.TryGetValue(remotePath, out var bytes)) return false;
+            await File.WriteAllBytesAsync(localPath, bytes, cancellationToken);
+            return true;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

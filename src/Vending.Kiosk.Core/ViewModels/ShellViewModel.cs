@@ -159,6 +159,55 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         Touch();
         Context.Log?.ManagerOpened(machine);
         Current = new ManagerViewModel(this, machine);
+        ReloadCatalog(); // products created in the backoffice can be loaded in a channel straight away
+    }
+
+    private int _reloadingCatalog;
+
+    /// <summary>
+    /// Reads the catalogue again in the background (no restart needed after a backoffice change). If anything
+    /// changed, it replaces the current one on the UI thread and the screen shown is refreshed.
+    /// </summary>
+    public void ReloadCatalog()
+    {
+        if (Context.LoadCatalog is not { } load || Interlocked.Exchange(ref _reloadingCatalog, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var fresh = await load(CancellationToken.None).ConfigureAwait(false);
+                if (fresh.Version == Context.Catalog.Version) return;
+                Ui.Post(() =>
+                {
+                    Context.Catalog = fresh;
+                    Context.Log?.CatalogReloaded(fresh.Products.Count, fresh.Categories.Count, fresh.Menus.Count);
+                    (Current as IRefreshable)?.Refresh();
+                });
+            }
+#pragma warning disable CA1031 // the kiosk keeps the catalogue it has
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                Context.Log?.CatalogReloadFailed(ex.Message);
+            }
+            finally
+            {
+                Volatile.Write(ref _reloadingCatalog, 0);
+            }
+        });
+    }
+
+    /// <summary>Asks the media server for the pictures that are not here yet; the screen is redrawn when they arrive.</summary>
+    public void FetchMissingImages(IEnumerable<string?> names)
+    {
+        if (Context.Media is not { } media) return;
+        var list = names.Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (list.Count == 0) return;
+        _ = Task.Run(async () =>
+        {
+            if (await media.EnsureImagesAsync(list).ConfigureAwait(false) > 0)
+                Ui.Post(() => (Current as IImagesChanged)?.ImagesArrived());
+        });
     }
 
     private void OnMachineState(object? sender, Hardware.Abstractions.Machines.MachineState state) => Ui.Post(() =>
@@ -193,6 +242,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         WantsReceipt = Context.Options.Receipt.PrintByDefault;
         Context.Log?.OrderStarted();
         Current = new CatalogViewModel(this);
+        ReloadCatalog();
     }
 
     public void ShowCatalog()

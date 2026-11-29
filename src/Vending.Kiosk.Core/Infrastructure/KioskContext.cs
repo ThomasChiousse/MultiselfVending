@@ -43,6 +43,9 @@ public sealed class KioskContext
     /// <summary>Journal of notable kiosk events (orders, manager actions, doors...). Null in some tests.</summary>
     public Microsoft.Extensions.Logging.ILogger? Log { get; init; }
 
+    /// <summary>Reads the catalogue from the database again (new or changed products, categories, menus…).</summary>
+    public Func<CancellationToken, Task<CatalogSnapshot>>? LoadCatalog { get; init; }
+
     /// <summary>Local pictures / videos, completed from the media server (FTP).</summary>
     public Media.MediaLibrary? Media { get; init; }
 

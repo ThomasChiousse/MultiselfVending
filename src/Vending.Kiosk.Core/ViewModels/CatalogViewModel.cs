@@ -10,7 +10,7 @@ namespace Vending.Kiosk.Core.ViewModels;
 /// Left column: categories that hold products, then the menus that can be served right now.
 /// Right: the selected category's products. Bottom: the cart.
 /// </summary>
-public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable
+public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable, IImagesChanged
 {
     private readonly ShellViewModel _shell;
 
@@ -35,6 +35,14 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable
     private void SelectCategory(CategoryItemViewModel category)
     {
         SelectedCategory = category;
+        Refresh();
+        _shell.ReloadCatalog(); // latest products / pictures from the backoffice, without a restart
+    }
+
+    /// <summary>Pictures were downloaded: rebuild the tiles so they show.</summary>
+    public void ImagesArrived()
+    {
+        Categories.Clear();
         Refresh();
     }
 
@@ -84,6 +92,12 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable
         }
         OnPropertyChanged(nameof(HasMenus));
         Cart.Refresh();
+
+        // Pictures on screen that are not here yet: fetched from the media server now.
+        var shown = visible.Select(c => c.ImagePath)
+            .Concat(MenuEntries.Select(m => m.Menu.ImagePath))
+            .Concat(selected is null ? [] : products.Where(p => p.CategoryId == selected.Id).SelectMany(p => p.ImagePaths));
+        _shell.FetchMissingImages(shown);
     }
 
     private void Add(Product product)

@@ -16,18 +16,32 @@ public sealed class CatalogStore(IDbContextFactory<VendingDbContext> contexts)
         await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var vat = await db.VatRates.AsNoTracking().ToDictionaryAsync(v => v.Id, v => new VatRate(v.Id, v.Code, v.Percent), cancellationToken).ConfigureAwait(false);
-        var categories = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var products = await db.Products.AsNoTracking().Include(p => p.Associations).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var menus = await db.Menus.AsNoTracking().Include(m => m.Steps).ThenInclude(s => s.Options).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var happyHours = await db.HappyHours.AsNoTracking().Include(h => h.Products).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var categories = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var products = await db.Products.AsNoTracking().Include(p => p.Associations).OrderBy(p => p.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var menus = await db.Menus.AsNoTracking().Include(m => m.Steps).ThenInclude(s => s.Options).OrderBy(m => m.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var happyHours = await db.HappyHours.AsNoTracking().Include(h => h.Products).OrderBy(h => h.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         var global = await db.GlobalRecommendations.AsNoTracking().OrderBy(g => g.SortOrder).Select(g => g.ProductId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+        var version = Fingerprint(vat.Values, categories, products, menus, happyHours, global);
         return new CatalogSnapshot(
             categories.Select(ToDomain).ToList(),
             products.Select(p => ToDomain(p, vat)).ToDictionary(p => p.Id),
             menus.Select(ToDomain).ToList(),
             happyHours.Select(ToDomain).ToList(),
-            global);
+            global)
+        { Version = version };
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions FingerprintJson = new()
+    {
+        ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles,
+    };
+
+    /// <summary>Hash of everything read, so the kiosk can tell cheaply whether the catalogue changed.</summary>
+    private static string Fingerprint(params object[] parts)
+    {
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(parts, FingerprintJson);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
     }
 
     internal static LocalizedText Text(Translations t) => new(t);

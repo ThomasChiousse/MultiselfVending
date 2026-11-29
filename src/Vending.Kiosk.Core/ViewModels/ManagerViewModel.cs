@@ -9,6 +9,12 @@ using Vending.Kiosk.Core.Infrastructure;
 namespace Vending.Kiosk.Core.ViewModels;
 
 /// <summary>Screens that rebuild themselves when an overlay closes (stock or cart may have changed).</summary>
+/// <summary>A screen showing catalogue pictures, redrawn when missing ones have been downloaded.</summary>
+public interface IImagesChanged
+{
+    void ImagesArrived();
+}
+
 public interface IRefreshable
 {
     void Refresh();

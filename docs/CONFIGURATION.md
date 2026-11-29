@@ -78,5 +78,9 @@ whatever it does not have yet.
   (default 15; 0 = start-up only). Downloads go to `name.part` and are renamed when complete. Each run is logged
   (`Media: …` lines). A file already present locally is never downloaded again: to replace a picture, give it a
   new name.
-- A picture whose name changes in the database shows once the catalogue is reloaded (for now: at the kiosk's
-  next start).
+- Pictures are also fetched on demand: each time the catalogue screen is drawn (order start, category tapped),
+  the pictures it shows that are missing locally are downloaded right away and the tiles redrawn. A picture the
+  server does not have is not asked again for 2 minutes.
+- Catalogue changes need no restart: the catalogue is read again from the database when an order starts, when a
+  category is tapped and when the manager screen opens; the screen is refreshed only if something changed.
+  A new product shows to customers once it is loaded in a channel (products without stock are never shown).

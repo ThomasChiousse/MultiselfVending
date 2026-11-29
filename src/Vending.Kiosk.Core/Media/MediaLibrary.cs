@@ -88,32 +88,11 @@ public sealed partial class MediaLibrary : IDisposable
                 return new MediaSyncResult(wanted.Count, 0, 0, 0, "no media server");
             }
 
-            int downloaded = 0, notOnServer = 0, failed = 0;
             var where = server.ToString();
             LogSyncStarted(wanted.Count, where);
-            try
-            {
-                await using var connection = await _remote.ConnectAsync(server, cancellationToken).ConfigureAwait(false);
-                foreach (var (remote, local) in wanted)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    switch (await DownloadOneAsync(connection, remote, local, cancellationToken).ConfigureAwait(false))
-                    {
-                        case true: downloaded++; break;
-                        case false: notOnServer++; break;
-                        default: failed++; break;
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                LogConnectFailed(where, ex.Message);
-                return new MediaSyncResult(wanted.Count, downloaded, notOnServer, wanted.Count - downloaded - notOnServer, ex.Message);
-            }
-
-            var result = new MediaSyncResult(wanted.Count, downloaded, notOnServer, failed);
-            LogSyncFinished(downloaded, notOnServer, failed);
-            if (downloaded > 0) FilesDownloaded?.Invoke(this, result);
+            var result = await DownloadAllAsync(server, wanted, cancellationToken).ConfigureAwait(false);
+            LogSyncFinished(result.Downloaded, result.NotOnServer, result.Failed);
+            if (result.Downloaded > 0) FilesDownloaded?.Invoke(this, result);
             return result;
 
             void Add(string name, string? remoteFolder, string localFolder)
@@ -133,10 +112,109 @@ public sealed partial class MediaLibrary : IDisposable
         }
     }
 
+    /// <summary>
+    /// Pictures a screen is about to show (e.g. the category the customer just opened): those missing locally
+    /// are fetched now. A name the server did not have, or that failed, is not asked again for two minutes.
+    /// Returns how many files arrived. Never throws: the screen shows its placeholder meanwhile.
+    /// </summary>
+    public async Task<int> EnsureImagesAsync(IEnumerable<string?> names, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        try
+        {
+            var now = _clock.GetUtcNow();
+            var missing = new List<(string Name, string Local)>();
+            foreach (var name in names)
+            {
+                if (string.IsNullOrWhiteSpace(name) || !TryLocalPath(ImageFolder, name, out var local) || File.Exists(local)) continue;
+                if (_recentMisses.TryGetValue(local, out var until) && until > now) continue;
+                if (missing.Any(m => string.Equals(m.Local, local, StringComparison.OrdinalIgnoreCase))) continue;
+                missing.Add((name, local));
+            }
+            if (missing.Count == 0 || _remote is null) return 0;
+            await _onDemand.WaitAsync(cancellationToken).ConfigureAwait(false); // one screen request at a time
+
+            try
+            {
+                missing.RemoveAll(m => File.Exists(m.Local)); // a previous request may have brought them
+                if (missing.Count == 0) return 0;
+                var server = await ReadServerAsync(cancellationToken).ConfigureAwait(false);
+                if (server is null) return 0;
+                var wanted = missing.Select(m => (RemotePath(server.ImageFolder, m.Name), m.Local)).ToList();
+                var result = await DownloadAllAsync(server, wanted, cancellationToken).ConfigureAwait(false);
+                foreach (var (_, local) in wanted)
+                    if (!File.Exists(local)) _recentMisses[local] = _clock.GetUtcNow() + MissRetryDelay;
+                if (result.Downloaded > 0)
+                {
+                    LogOnDemand(result.Downloaded);
+                    FilesDownloaded?.Invoke(this, result);
+                }
+                return result.Downloaded;
+            }
+            finally
+            {
+                _onDemand.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return 0;
+        }
+#pragma warning disable CA1031 // a screen asking for pictures must never fail because of the media server
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogSyncCrashed(ex);
+            return 0;
+        }
+    }
+
+    private static readonly TimeSpan MissRetryDelay = TimeSpan.FromMinutes(2);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> _recentMisses = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SemaphoreSlim _onDemand = new(1, 1);
+
+    private async Task<MediaSyncResult> DownloadAllAsync(MediaServerSettings server, List<(string Remote, string Local)> wanted, CancellationToken ct)
+    {
+        int downloaded = 0, notOnServer = 0, failed = 0;
+        try
+        {
+            await using var connection = await _remote!.ConnectAsync(server, ct).ConfigureAwait(false);
+            foreach (var (remote, local) in wanted)
+            {
+                ct.ThrowIfCancellationRequested();
+                switch (await DownloadOneAsync(connection, remote, local, ct).ConfigureAwait(false))
+                {
+                    case true: downloaded++; break;
+                    case false: notOnServer++; break;
+                    default: failed++; break;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            var where = server.ToString();
+            LogConnectFailed(where, ex.Message);
+            return new MediaSyncResult(wanted.Count, downloaded, notOnServer, wanted.Count - downloaded - notOnServer, ex.Message);
+        }
+        return new MediaSyncResult(wanted.Count, downloaded, notOnServer, failed);
+    }
+
+    private async Task<MediaServerSettings?> ReadServerAsync(CancellationToken ct)
+    {
+        await using var db = await _contexts.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var s = await db.MediaServer.AsNoTracking().FirstOrDefaultAsync(ct).ConfigureAwait(false);
+        return ToSettings(s);
+    }
+
+    private static MediaServerSettings? ToSettings(Persistence.Entities.MediaServerEntity? s) =>
+        s is { IsEnabled: true, Host.Length: > 0 }
+            ? new MediaServerSettings(s.Host.Trim(), s.Port, s.UserName, s.Password, s.UseTls, s.ImageFolder, s.VideoFolder)
+            : null;
+
     /// <summary>true = downloaded, false = not on the server, null = transfer failed.</summary>
     private async Task<bool?> DownloadOneAsync(IMediaConnection connection, string remote, string local, CancellationToken ct)
     {
-        var part = local + ".part";
+        var part = $"{local}.{Guid.NewGuid():N}.part"; // the periodic sync and a screen may fetch the same file
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(local)!);
@@ -165,9 +243,7 @@ public sealed partial class MediaLibrary : IDisposable
     {
         await using var db = await _contexts.CreateDbContextAsync(ct).ConfigureAwait(false);
         var s = await db.MediaServer.AsNoTracking().FirstOrDefaultAsync(ct).ConfigureAwait(false);
-        var server = s is { IsEnabled: true, Host.Length: > 0 }
-            ? new MediaServerSettings(s.Host.Trim(), s.Port, s.UserName, s.Password, s.UseTls, s.ImageFolder, s.VideoFolder)
-            : null;
+        var server = ToSettings(s);
 
         var images = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var paths in await db.Products.AsNoTracking().Select(p => p.ImagePaths).ToListAsync(ct).ConfigureAwait(false))
@@ -242,6 +318,7 @@ public sealed partial class MediaLibrary : IDisposable
     {
         _timer?.Dispose();
         _syncing.Dispose();
+        _onDemand.Dispose();
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Media: {Count} file(s) missing locally but no media server is set (MediaServer table)")]
@@ -267,6 +344,9 @@ public sealed partial class MediaLibrary : IDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Media: file name refused (outside the media folder): {Name}")]
     private partial void LogBadName(string name);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Media: {Count} picture(s) fetched for the screen being shown")]
+    private partial void LogOnDemand(int count);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Media: synchronisation crashed")]
     private partial void LogSyncCrashed(Exception ex);

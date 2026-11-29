@@ -74,6 +74,7 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         {
             Machines = machines,
             Media = media,
+            LoadCatalog = services.GetRequiredService<CatalogStore>().LoadAsync,
             Log = services.GetService<ILoggerFactory>()?.CreateLogger("Kiosk"),
         };
         context.Admin = new StockAdministration(services.GetRequiredService<InventoryStore>(),

@@ -12,6 +12,12 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Kiosk started: {Products} products, {Channels} channels, {Recovered} sale(s) recovered")]
     public static partial void Started(this ILogger logger, int products, int channels, int recovered);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Catalogue reloaded from the database: {Products} products, {Categories} categories, {Menus} menus")]
+    public static partial void CatalogReloaded(this ILogger logger, int products, int categories, int menus);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Catalogue reload failed, keeping the current one: {Error}")]
+    public static partial void CatalogReloadFailed(this ILogger logger, string error);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Order started")]
     public static partial void OrderStarted(this ILogger logger);
 
