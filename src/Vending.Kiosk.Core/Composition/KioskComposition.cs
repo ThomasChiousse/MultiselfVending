@@ -139,7 +139,7 @@ public static class KioskComposition
                 default:
                     services.AddSingleton<IPaymentTerminal>(sp => new IngenicoTerminal(
                         IngenicoDriverFactory.TryCreate() ?? throw new InvalidOperationException(
-                            "Ingenico selected but this build has no Bleutec.CB.dll (put it in lib/ and rebuild)."),
+                            "Ingenico selected but this build has no Ingenico DLL: put CB.dll in lib/ (repository root) and rebuild."),
                         new IngenicoOptions { PortName = options.Payment.IngenicoPort },
                         sp.GetService<ILogger<IngenicoTerminal>>()));
                     break;

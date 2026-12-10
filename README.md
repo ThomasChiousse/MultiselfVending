@@ -72,7 +72,7 @@ That covers orders, sales, payment problems, doors, the manager screen and every
 
 Copy these into `lib/` (git-ignored) to build the real device drivers. Without them, everything else still builds.
 
-- `Bleutec.CB.dll`: Ingenico
+- `CB.dll`: Ingenico (keep the name as delivered; namespace `Bleutec.CB`)
 - `CF7000 API.dll` and `SiUSBXp.dll`: MEI coin changer, 32-bit, so the kiosk runs as x86
 
 ## Vendor material

@@ -64,7 +64,7 @@ tests/                           one test project per src project
 .NET 11 is a short-term release and support for both ends around the same date (late 2028). .NET 10 has a mature ecosystem. The next move is .NET 12 LTS. **To check:** the exact Win10 IoT builds in the field. LTSC 2019/2021 are fine; anything older needs verifying.
 
 ### Vendor DLLs and x86
-- **Where they live:** `lib/`, git-ignored. That's the Ingenico `Bleutec.CB.dll`, MEI's `CF7000 API.dll`, and Silicon Labs' native `SiUSBXp.dll`.
+- **Where they live:** `lib/`, git-ignored. That's the Ingenico `CB.dll`, MEI's `CF7000 API.dll`, and Silicon Labs' native `SiUSBXp.dll`.
 - **Builds without them:** each adapter compiles its DLL-facing file only when the DLL is present, so CI builds everything else.
 - **x86:** MEI's API is a .NET 2.0 assembly that P/Invokes the 32-bit `SiUSBXp.dll`, so **the kiosk process runs as x86**. Memory needs are small, so this is harmless. If the Ingenico DLL turns out to be 64-bit only, we'd move one of them to a small helper process.
 

@@ -10,7 +10,10 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup Condition="'$(HasCf7000)' == 'true'">
-    <Reference Include="CF7000 API" HintPath="$(Cf7000Dll)" />
+    <Reference Include="CF7000 API" HintPath="$(Cf7000Dll)" Private="true" />
+    <!-- Native, loaded by MEI's API at run time: must sit next to the kiosk exe. -->
+    <None Include="$(MSBuildThisFileDirectory)..\..\lib\SiUSBXp.dll" Link="SiUSBXp.dll" CopyToOutputDirectory="PreserveNewest"
+          Condition="Exists('$(MSBuildThisFileDirectory)..\..\lib\SiUSBXp.dll')" />
   </ItemGroup>
   <ItemGroup Condition="'$(HasCf7000)' != 'true'">
     <Compile Remove="Mei\**" />

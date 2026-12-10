@@ -7,7 +7,7 @@ namespace Vending.Hardware.Payment.Ingenico.Bleutec;
 
 /// <summary>
 /// Real driver over the vendor DLL. Written from the DLL's public surface and the old CBManager;
-/// NOT compiled in CI (the DLL is not in git) — build once on Windows with lib/Bleutec.CB.dll to check names.
+/// NOT compiled in CI (the DLL is not in git) — build once on Windows with lib/CB.dll to check names.
 /// </summary>
 public sealed class BleutecCbDriver : IIngenicoDriver
 {

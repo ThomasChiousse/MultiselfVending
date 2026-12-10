@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Vendor DLL (not in git). Drop it in lib/ at the repository root to build the real driver. -->
-    <BleutecCbDll>$(MSBuildThisFileDirectory)..\..\lib\Bleutec.CB.dll</BleutecCbDll>
+    <!-- Vendor DLL (not in git), as delivered: CB.dll (namespace Bleutec.CB). Drop it in lib/ at the repository
+         root to build the real driver. Keep its file name: .NET loads it by its assembly name. -->
+    <BleutecCbDll>$(MSBuildThisFileDirectory)..\..\lib\CB.dll</BleutecCbDll>
+    <BleutecCbDll Condition="!Exists('$(BleutecCbDll)') And Exists('$(MSBuildThisFileDirectory)..\..\lib\Bleutec.CB.dll')">$(MSBuildThisFileDirectory)..\..\lib\Bleutec.CB.dll</BleutecCbDll>
     <HasBleutecCb Condition="Exists('$(BleutecCbDll)')">true</HasBleutecCb>
     <DefineConstants Condition="'$(HasBleutecCb)' == 'true'">$(DefineConstants);HAS_BLEUTEC_CB</DefineConstants>
   </PropertyGroup>
@@ -10,7 +12,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup Condition="'$(HasBleutecCb)' == 'true'">
-    <Reference Include="Bleutec.CB" HintPath="$(BleutecCbDll)" />
+    <Reference Include="$([System.IO.Path]::GetFileNameWithoutExtension('$(BleutecCbDll)'))" HintPath="$(BleutecCbDll)" Private="true" />
   </ItemGroup>
   <ItemGroup Condition="'$(HasBleutecCb)' != 'true'">
     <Compile Remove="Bleutec\**" />
