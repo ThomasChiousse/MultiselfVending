@@ -114,7 +114,8 @@ public class PurchaseFlowTests
     [Fact]
     public async Task Expired_front_and_hidden_products_are_handled_in_the_catalogue()
     {
-        await using var k = await Kiosk.StartAsync();
+        // 10:00, outside the demo's 15:00–17:00 happy hour (which would make the bar 0,88 €).
+        await using var k = await Kiosk.StartAsync(new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero)));
         k.Shell.StartOrder();
         k.Select("Desserts");
         Assert.False(k.Tile("Yaourt aux fruits").IsAvailable);   // expired unit in front: blocked until ejected
