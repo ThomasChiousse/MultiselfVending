@@ -58,6 +58,8 @@ public static class KioskComposition
         var options = configuration.GetSection(KioskOptions.Section).Get<KioskOptions>() ?? new KioskOptions();
         var database = configuration.GetSection(DatabaseOptions.Section).Get<DatabaseOptions>() ?? new DatabaseOptions();
         var sim = configuration.GetSection(SimulatorOptions.Section).Get<SimulatorOptions>() ?? new SimulatorOptions();
+        // Called from the app's start-up on the UI thread: vendor DLLs that need it are used from there.
+        var uiThread = SynchronizationContext.Current;
 
         services.AddSingleton(options);
         services.AddSingleton(database);
@@ -138,7 +140,9 @@ public static class KioskComposition
                     break;
                 default:
                     services.AddSingleton<IPaymentTerminal>(sp => new IngenicoTerminal(
-                        IngenicoDriverFactory.TryCreate() ?? throw new InvalidOperationException(
+                        IngenicoDriverFactory.TryCreate(uiThread, string.IsNullOrWhiteSpace(options.Payment.IngenicoDllLog)
+                            ? null : Path.Combine(AppContext.BaseDirectory, options.Payment.IngenicoDllLog))
+                        ?? throw new InvalidOperationException(
                             "Ingenico selected but this build has no Ingenico DLL: put CB.dll in lib/ (repository root) and rebuild."),
                         new IngenicoOptions { PortName = options.Payment.IngenicoPort },
                         sp.GetService<ILogger<IngenicoTerminal>>()));

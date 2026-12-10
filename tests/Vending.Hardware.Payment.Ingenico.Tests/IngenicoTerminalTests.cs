@@ -15,11 +15,17 @@ public class IngenicoTerminalTests
         public event EventHandler<IngenicoReply>? SolvencyReceived;
         public event EventHandler<IngenicoRegistration>? RegistrationReceived;
         public event EventHandler<IngenicoSettlement>? SettlementReceived;
+        public event EventHandler<bool>? InitializationFinished;
+        public bool AnswersInitialization { get; set; } = true;
 
         // The vendor DLL answers on its own thread.
         private static void Later(Action a) => _ = Task.Run(async () => { await Task.Delay(10); a(); });
 
-        public void Initialize(string portName) => Calls.Add($"init {portName}");
+        public void Initialize(string portName)
+        {
+            Calls.Add($"init {portName}");
+            if (AnswersInitialization) Later(() => InitializationFinished?.Invoke(this, true));
+        }
         public void RequestState() { Calls.Add("etat"); if (State is { } s) Later(() => StateReceived?.Invoke(this, s)); }
         public void RequestSolvency(decimal amount) { Calls.Add($"solva {amount}"); if (OnSolvency(amount) is { } r) Later(() => SolvencyReceived?.Invoke(this, r)); }
         public void RequestRegistration(decimal amount) { Calls.Add($"enreg {amount}"); if (OnRegistration(amount) is { } r) Later(() => RegistrationReceived?.Invoke(this, r)); }
@@ -28,7 +34,11 @@ public class IngenicoTerminalTests
     }
 
     private static IngenicoTerminal Create(FakeDriver driver) =>
-        new(driver, new IngenicoOptions { PortName = "COM2", SolvencyTimeout = TimeSpan.FromMilliseconds(300), StateTimeout = TimeSpan.FromMilliseconds(300) });
+        new(driver, new IngenicoOptions
+        {
+            PortName = "COM2", SolvencyTimeout = TimeSpan.FromMilliseconds(300), StateTimeout = TimeSpan.FromMilliseconds(300),
+            InitializationTimeout = TimeSpan.FromMilliseconds(300), DelayAfterState = TimeSpan.FromMilliseconds(5),
+        });
 
     [Fact]
     public async Task Pre_auth_then_registration_of_the_final_amount()
@@ -42,7 +52,7 @@ public class IngenicoTerminalTests
         Assert.True(auth.IsApproved);
         Assert.True(done.IsApproved);
         Assert.Equal("ticket client", done.CustomerReceipt);
-        Assert.Equal(["init COM2", "solva 10", "enreg 7.5"], driver.Calls);
+        Assert.Equal(["init COM2", "etat", "solva 10", "enreg 7.5"], driver.Calls);   // state first, like the old kiosk
     }
 
     [Fact]
@@ -83,5 +93,14 @@ public class IngenicoTerminalTests
         var driver = new FakeDriver { State = new IngenicoState(success, 0, card, 0, 0) };
         using var terminal = Create(driver);
         Assert.Equal(ready, (await terminal.GetStatusAsync()).IsReady);
+    }
+
+    [Fact]
+    public async Task A_terminal_that_never_confirms_initialisation_is_still_asked_once_the_wait_is_over()
+    {
+        var driver = new FakeDriver { AnswersInitialization = false };
+        using var terminal = Create(driver);
+        Assert.True((await terminal.AuthorizeAsync(5m)).IsApproved);
+        Assert.Equal(["init COM2", "etat", "solva 5"], driver.Calls);
     }
 }

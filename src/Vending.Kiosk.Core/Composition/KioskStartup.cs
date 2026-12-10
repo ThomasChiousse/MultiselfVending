@@ -58,6 +58,9 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         var catalog = await services.GetRequiredService<CatalogStore>().LoadAsync(cancellationToken).ConfigureAwait(false);
         var inventory = await services.GetRequiredService<InventoryStore>().LoadAsync(cancellationToken).ConfigureAwait(false);
 
+        // Like the previous kiosk: the card terminal is initialised at start-up, not at the first payment.
+        if (terminal is not null) _ = CheckTerminalAsync(terminal);
+
         var orchestrator = services.GetRequiredService<DispenseOrchestrator>();
         var card = terminal is null ? null : new CardSaleProcessor(terminal, orchestrator, services.GetService<ILogger<CardSaleProcessor>>());
         var changer = services.GetService<ICoinChanger>();
@@ -109,6 +112,24 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             await changer.OpenAsync(ct).ConfigureAwait(false);
     }
 
+    private async Task CheckTerminalAsync(IPaymentTerminal terminal)
+    {
+        try
+        {
+            var status = await terminal.GetStatusAsync(_stop.Token).ConfigureAwait(false);
+            LogTerminal(terminal.Name, status.IsReady, status.Detail ?? "");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+#pragma warning disable CA1031 // a terminal check must never stop the kiosk
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogTerminalFailed(terminal.Name, ex);
+        }
+    }
+
     private int _disposed;
 
     public async ValueTask DisposeAsync()
@@ -123,6 +144,12 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         }
         _stop.Dispose();
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Card terminal {Name} at start-up: ready = {Ready} ({Detail})")]
+    private partial void LogTerminal(string name, bool ready, string detail);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Card terminal {Name}: start-up check failed")]
+    private partial void LogTerminalFailed(string name, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} unfinished sale(s) closed at start-up")]
     private partial void LogRecovered(int count);

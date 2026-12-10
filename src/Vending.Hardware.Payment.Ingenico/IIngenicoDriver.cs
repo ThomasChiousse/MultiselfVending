@@ -33,6 +33,9 @@ public interface IIngenicoDriver : IDisposable
     event EventHandler<IngenicoRegistration>? RegistrationReceived;
     event EventHandler<IngenicoSettlement>? SettlementReceived;
 
+    /// <summary>The DLL's "fin_initialisation": true when the terminal answered after <see cref="Initialize"/>.</summary>
+    event EventHandler<bool>? InitializationFinished;
+
     void Initialize(string portName);
     void RequestState();
     void RequestSolvency(decimal amount);

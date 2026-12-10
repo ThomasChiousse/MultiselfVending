@@ -122,6 +122,8 @@ public sealed class PaymentOptions
     /// <summary>"Ingenico", "PaxMpa" or "Simulator".</summary>
     public string Terminal { get; init; } = "Ingenico";
     public string IngenicoPort { get; init; } = "COM2";
+    /// <summary>The Ingenico DLL's own log (its "ChangementLog"), relative to the kiosk folder; empty = off.</summary>
+    public string IngenicoDllLog { get; init; } = "logs/ingenico-dll.txt";
     public string PaxHost { get; init; } = "";
     public int PaxPort { get; init; } = 5050;
     public string? PaxCollectInstanceName { get; init; }
