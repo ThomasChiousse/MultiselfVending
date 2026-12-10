@@ -26,6 +26,9 @@ public partial class App : System.Windows.Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // CB.dll (Ingenico) reads its licence "bleutec.txt" relative to the current directory:
+        // it must be the exe folder, whatever shortcut or scheduled task started the kiosk.
+        Environment.CurrentDirectory = AppContext.BaseDirectory;
         var simulator = e.Args.Contains("--simulator", StringComparer.OrdinalIgnoreCase);
         try
         {

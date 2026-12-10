@@ -62,6 +62,8 @@ public sealed partial class IngenicoTerminal : IPaymentTerminal, IDisposable
         // Same sequence as the previous kiosk: state, 1 s, then solvency.
         var status = await GetStatusAsync(cancellationToken).ConfigureAwait(false);
         LogStateBeforeSolvency(status.IsReady, status.Detail ?? "");
+        // The DLL ignores every request until it has accepted the terminal: no point asking.
+        if (!_initialized) return new CardAuthorization(PaymentOutcome.NoResponse, amount, Message: "Terminal not usable");
         await Task.Delay(_options.DelayAfterState, cancellationToken).ConfigureAwait(false);
 
         LogSolvencyRequested(amount);
@@ -120,8 +122,9 @@ public sealed partial class IngenicoTerminal : IPaymentTerminal, IDisposable
         {
             if (!_initialized)
             {
-                await InitializeAsync(ct).ConfigureAwait(false);
-                _initialized = true;
+                // Not usable = every request would be silently ignored by the DLL. Tried again next time.
+                _initialized = await InitializeAsync(ct).ConfigureAwait(false);
+                if (!_initialized) return null;
             }
             request();
             return await tcs.Task.WaitAsync(timeout, ct).ConfigureAwait(false);
@@ -138,8 +141,12 @@ public sealed partial class IngenicoTerminal : IPaymentTerminal, IDisposable
         }
     }
 
-    /// <summary>initialize() on the port, then waits for the DLL's "fin_initialisation" (logged either way).</summary>
-    private async Task InitializeAsync(CancellationToken ct)
+    /// <summary>
+    /// initialize() on the port, then waits for the DLL's "fin_initialisation" (logged either way).
+    /// True only when the DLL accepted the terminal: it asks the TPE its number and checks it against
+    /// bleutec.txt (licence file next to the exe); until then it ignores every request.
+    /// </summary>
+    private async Task<bool> InitializeAsync(CancellationToken ct)
     {
         var finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         void Handler(object? _, bool ok) => finished.TrySetResult(ok);
@@ -151,11 +158,14 @@ public sealed partial class IngenicoTerminal : IPaymentTerminal, IDisposable
             try
             {
                 var ok = await finished.Task.WaitAsync(_options.InitializationTimeout, ct).ConfigureAwait(false);
-                LogInitialized(ok);
+                if (ok) LogInitialized();
+                else LogRefusedByDll();
+                return ok;
             }
             catch (TimeoutException)
             {
                 LogInitializationSilent(_options.InitializationTimeout);
+                return false;
             }
         }
         finally
@@ -179,10 +189,15 @@ public sealed partial class IngenicoTerminal : IPaymentTerminal, IDisposable
     [LoggerMessage(Level = LogLevel.Information, Message = "Ingenico: initialize on {Port}")]
     private partial void LogInitializing(string port);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Ingenico: fin_initialisation = {Ok}")]
-    private partial void LogInitialized(bool ok);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Ingenico: fin_initialisation = True, terminal usable")]
+    private partial void LogInitialized();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Ingenico: no fin_initialisation within {Timeout}, continuing")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Ingenico: fin_initialisation = False, the DLL refuses the terminal: " +
+        "bleutec.txt missing next to the exe or made for another TPE, port busy, or no answer from the TPE. Card payment unavailable, retried at the next payment")]
+    private partial void LogRefusedByDll();
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Ingenico: no fin_initialisation within {Timeout}: the TPE did not answer the DLL " +
+        "(port, cable, or system not in NLS globalization mode). Card payment unavailable, retried at the next payment")]
     private partial void LogInitializationSilent(TimeSpan timeout);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Ingenico: state before solvency: ready = {Ready} ({Detail})")]

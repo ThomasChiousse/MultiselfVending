@@ -20,5 +20,15 @@
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Vendor native DLLs placed in lib/ are copied next to the exe. -->
     <None Include="..\..\lib\SiUSBXp.dll" Condition="Exists('..\..\lib\SiUSBXp.dll')" Link="SiUSBXp.dll" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Ingenico licence for CB.dll (made from the TPE's serial number), per machine: never committed. -->
+    <None Include="..\..\lib\bleutec.txt" Condition="Exists('..\..\lib\bleutec.txt')" Link="bleutec.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!--
+      Windows NLS string comparison instead of ICU (default since .NET 5). CB.dll (Ingenico) finds the
+      frame markers STX "A" and DLE ETX with culture-sensitive IndexOf: ICU ignores control characters,
+      so the DLL never recognises the TPE's answers (it never acknowledges them, every request is lost).
+    -->
+    <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />
   </ItemGroup>
 </Project>

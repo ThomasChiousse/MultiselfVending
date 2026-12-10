@@ -51,6 +51,8 @@ public sealed class BleutecCbDriver : IIngenicoDriver
             Directory.CreateDirectory(Path.GetDirectoryName(_dllLogFile)!);
             _cb.ChangementLog(true, _dllLogFile);
         }
+        // A retry re-initialises: the previous port must be released first, or the new one cannot open.
+        _port?.Dispose();
         _port = new SerialPort(portName, 9600, Parity.None, 8, StopBits.One);
         _cb.initialize(_port, Mode.REEL);
     });

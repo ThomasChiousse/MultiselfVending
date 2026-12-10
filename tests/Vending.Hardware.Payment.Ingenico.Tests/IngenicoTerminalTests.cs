@@ -16,7 +16,8 @@ public class IngenicoTerminalTests
         public event EventHandler<IngenicoRegistration>? RegistrationReceived;
         public event EventHandler<IngenicoSettlement>? SettlementReceived;
         public event EventHandler<bool>? InitializationFinished;
-        public bool AnswersInitialization { get; set; } = true;
+        /// <summary>fin_initialisation's value; null = never raised.</summary>
+        public bool? InitializationAnswer { get; set; } = true;
 
         // The vendor DLL answers on its own thread.
         private static void Later(Action a) => _ = Task.Run(async () => { await Task.Delay(10); a(); });
@@ -24,7 +25,7 @@ public class IngenicoTerminalTests
         public void Initialize(string portName)
         {
             Calls.Add($"init {portName}");
-            if (AnswersInitialization) Later(() => InitializationFinished?.Invoke(this, true));
+            if (InitializationAnswer is { } ok) Later(() => InitializationFinished?.Invoke(this, ok));
         }
         public void RequestState() { Calls.Add("etat"); if (State is { } s) Later(() => StateReceived?.Invoke(this, s)); }
         public void RequestSolvency(decimal amount) { Calls.Add($"solva {amount}"); if (OnSolvency(amount) is { } r) Later(() => SolvencyReceived?.Invoke(this, r)); }
@@ -96,11 +97,25 @@ public class IngenicoTerminalTests
     }
 
     [Fact]
-    public async Task A_terminal_that_never_confirms_initialisation_is_still_asked_once_the_wait_is_over()
+    public async Task A_terminal_that_never_confirms_initialisation_is_not_asked_and_initialised_again_next_time()
     {
-        var driver = new FakeDriver { AnswersInitialization = false };
+        var driver = new FakeDriver { InitializationAnswer = null };
         using var terminal = Create(driver);
+        var first = await terminal.AuthorizeAsync(5m);
+        Assert.Equal(PaymentOutcome.NoResponse, first.Outcome);
+        Assert.Equal(["init COM2"], driver.Calls);
+
+        driver.InitializationAnswer = true;
         Assert.True((await terminal.AuthorizeAsync(5m)).IsApproved);
-        Assert.Equal(["init COM2", "etat", "solva 5"], driver.Calls);
+        Assert.Equal(["init COM2", "init COM2", "etat", "solva 5"], driver.Calls);
+    }
+
+    [Fact]
+    public async Task A_terminal_refused_by_the_dll_licence_check_is_not_asked()
+    {
+        var driver = new FakeDriver { InitializationAnswer = false };
+        using var terminal = Create(driver);
+        Assert.Equal(PaymentOutcome.NoResponse, (await terminal.AuthorizeAsync(5m)).Outcome);
+        Assert.Equal(["init COM2"], driver.Calls);
     }
 }
