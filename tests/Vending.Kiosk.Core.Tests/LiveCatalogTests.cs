@@ -75,7 +75,8 @@ public sealed class LiveCatalogTests : IDisposable
         k.Select("Boissons");
 
         await Kiosk.Until(() => File.Exists(Path.Combine(_images, "eau-v2.png")));
-        Assert.Contains("/images/not-uploaded-yet.png", remote.Requested);
+        await Kiosk.Until(() => remote.Requested.Contains("/images/not-uploaded-yet.png"));
+        await Task.Delay(300);                                 // let the batch in progress finish
 
         var asked = remote.Requested.Count;
         k.Select("Boissons");                                  // the missing one is not asked again right away

@@ -136,7 +136,9 @@ public sealed partial class MediaLibrary : IDisposable
 
             try
             {
-                missing.RemoveAll(m => File.Exists(m.Local)); // a previous request may have brought them
+                // A previous request may have brought them, or just found them missing on the server.
+                var now2 = _clock.GetUtcNow();
+                missing.RemoveAll(m => File.Exists(m.Local) || (_recentMisses.TryGetValue(m.Local, out var retry) && retry > now2));
                 if (missing.Count == 0) return 0;
                 var server = await ReadServerAsync(cancellationToken).ConfigureAwait(false);
                 if (server is null) return 0;
