@@ -58,6 +58,14 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         var catalog = await services.GetRequiredService<CatalogStore>().LoadAsync(cancellationToken).ConfigureAwait(false);
         var inventory = await services.GetRequiredService<InventoryStore>().LoadAsync(cancellationToken).ConfigureAwait(false);
 
+        var warnings = new List<string>();
+        if (terminal is Hardware.Payment.Ingenico.IngenicoTerminal
+            && Hardware.Payment.Ingenico.IngenicoLicence.Problem(AppContext.BaseDirectory) is { } licence)
+        {
+            LogStartupWarning(licence);
+            warnings.Add(licence + " Le paiement par carte ne fonctionnera pas.");
+        }
+
         // Like the previous kiosk: the card terminal is initialised at start-up, not at the first payment.
         if (terminal is not null) _ = CheckTerminalAsync(terminal);
 
@@ -79,6 +87,7 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             Media = media,
             LoadCatalog = services.GetRequiredService<CatalogStore>().LoadAsync,
             Log = services.GetService<ILoggerFactory>()?.CreateLogger("Kiosk"),
+            StartupWarnings = warnings,
         };
         context.Admin = new StockAdministration(services.GetRequiredService<InventoryStore>(),
             services.GetRequiredService<Hardware.Abstractions.Dispensing.IDispenser>(), context,
@@ -150,6 +159,9 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Card terminal {Name}: start-up check failed")]
     private partial void LogTerminalFailed(string name, Exception ex);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Start-up: {Problem}")]
+    private partial void LogStartupWarning(string problem);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} unfinished sale(s) closed at start-up")]
     private partial void LogRecovered(int count);

@@ -43,6 +43,9 @@ public sealed class KioskContext
     /// <summary>Journal of notable kiosk events (orders, manager actions, doors...). Null in some tests.</summary>
     public Microsoft.Extensions.Logging.ILogger? Log { get; init; }
 
+    /// <summary>Set-up problems found at start-up that do not stop the kiosk (shown once to the operator).</summary>
+    public IReadOnlyList<string> StartupWarnings { get; init; } = [];
+
     /// <summary>Reads the catalogue from the database again (new or changed products, categories, menus…).</summary>
     public Func<CancellationToken, Task<CatalogSnapshot>>? LoadCatalog { get; init; }
 

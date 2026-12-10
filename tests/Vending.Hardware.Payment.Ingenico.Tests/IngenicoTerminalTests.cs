@@ -119,3 +119,21 @@ public class IngenicoTerminalTests
         Assert.Equal(["init COM2"], driver.Calls);
     }
 }
+
+public sealed class IngenicoLicenceTests
+{
+    [Fact]
+    public void Missing_or_empty_licence_is_reported_and_a_present_one_is_not()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            Assert.Contains("absent", IngenicoLicence.Problem(folder), StringComparison.Ordinal);
+            File.WriteAllText(Path.Combine(folder, "bleutec.txt"), " ");
+            Assert.Contains("vide", IngenicoLicence.Problem(folder), StringComparison.Ordinal);
+            File.WriteAllText(Path.Combine(folder, "bleutec.txt"), "00000000000000000000000000000000");
+            Assert.Null(IngenicoLicence.Problem(folder));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+}

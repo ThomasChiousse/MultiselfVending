@@ -66,6 +66,11 @@ public partial class App : System.Windows.Application
             };
             _videos.StopRequested += (_, _) => { playing?.Stop(); playing = null; };
 
+            // Set-up problems that leave the kiosk usable (e.g. bleutec.txt missing): shown once, then it runs.
+            if (context.StartupWarnings.Count > 0)
+                MessageBox.Show(window, string.Join(Environment.NewLine + Environment.NewLine, context.StartupWarnings),
+                    "Problème de configuration", MessageBoxButton.OK, MessageBoxImage.Warning);
+
             var sims = _host.Services.GetRequiredService<SimulatorDevices>();
             if (sims.Any) new SimulatorPanel(sims, context) { Owner = window }.Show();
         }

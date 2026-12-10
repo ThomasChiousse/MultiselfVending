@@ -20,8 +20,6 @@
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Vendor native DLLs placed in lib/ are copied next to the exe. -->
     <None Include="..\..\lib\SiUSBXp.dll" Condition="Exists('..\..\lib\SiUSBXp.dll')" Link="SiUSBXp.dll" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Ingenico licence for CB.dll (made from the TPE's serial number), per machine: never committed. -->
-    <None Include="..\..\lib\bleutec.txt" Condition="Exists('..\..\lib\bleutec.txt')" Link="bleutec.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <!--
