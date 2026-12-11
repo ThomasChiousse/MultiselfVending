@@ -86,4 +86,19 @@ public static partial class KioskLog
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Manager: test dispense on {Channel} ({Product}): {Outcome} ({Detail})")]
     public static partial void TestDispense(this ILogger logger, ChannelAddress channel, string product, Vending.Hardware.Abstractions.Dispensing.DispenseOutcome outcome, string detail);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Customer #{CustomerId} logged in, balance {Balance} €")]
+    public static partial void CustomerLoggedIn(this ILogger logger, int customerId, decimal balance);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Customer #{CustomerId}: wrong code ({Failures} so far)")]
+    public static partial void WrongPin(this ILogger logger, int customerId, int failures);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Customer account problem ({What}): {Error}")]
+    public static partial void AccountProblem(this ILogger logger, string what, string error);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Customer #{CustomerId}: balance NOT updated (debit {Debit} €, credit {Credit} €, sale {SaleId}): {Error}")]
+    public static partial void BalanceNotUpdated(this ILogger logger, int customerId, decimal debit, decimal credit, Guid? saleId, string error);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Account sale {Status}: balance charged {Charged} €, refunded {Refunded} € — {CollectFrom}")]
+    public static partial void AccountSaleFinished(this ILogger logger, Vending.Application.Sales.AccountSaleStatus status, decimal charged, decimal refunded, string? collectFrom);
 }

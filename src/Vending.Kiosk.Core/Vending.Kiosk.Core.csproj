@@ -9,6 +9,7 @@
     <ProjectReference Include="..\Vending.Hardware.CoinChanger.Cf7000\Vending.Hardware.CoinChanger.Cf7000.csproj" />
     <ProjectReference Include="..\Vending.Hardware.Pico\Vending.Hardware.Pico.csproj" />
     <ProjectReference Include="..\Vending.Hardware.Simulators\Vending.Hardware.Simulators.csproj" />
+    <ProjectReference Include="..\Vending.Integration.Smocli\Vending.Integration.Smocli.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <PackageReference Include="FluentFTP" Version="55.1.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />

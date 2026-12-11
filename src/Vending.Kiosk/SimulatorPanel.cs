@@ -27,6 +27,18 @@ public sealed class SimulatorPanel : Window
         var root = new StackPanel { Margin = new Thickness(12) };
         Content = new ScrollViewer { Content = root };
 
+        if (sims.Scanner is { } scanner)
+        {
+            root.Children.Add(Header("Lecteur QR code (compte client)"));
+            var code = new TextBox { Margin = new Thickness(4), Text = "DEMO1" };
+            var row = new DockPanel();
+            var scan = Btn("Scanner", () => { scanner.Scan(code.Text); Log($"QR code {code.Text} présenté"); });
+            DockPanel.SetDock(scan, Dock.Right);
+            row.Children.Add(scan);
+            row.Children.Add(code);
+            root.Children.Add(row);
+        }
+
         if (sims.CoinChanger is { } coins)
         {
             root.Children.Add(Header("Monnayeur"));

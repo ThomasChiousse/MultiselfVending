@@ -1,0 +1,77 @@
+<UserControl x:Class="Vending.Kiosk.Views.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Vending.Kiosk.Core.ViewModels;assembly=Vending.Kiosk.Core">
+  <UserControl.Resources>
+    <Style x:Key="Key" TargetType="Button" BasedOn="{StaticResource WhiteButton}">
+      <Setter Property="Width" Value="86" />
+      <Setter Property="MinHeight" Value="86" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="6" />
+      <Setter Property="FontSize" Value="34" />
+      <Setter Property="Content" Value="{Binding}" />
+      <Setter Property="CommandParameter" Value="{Binding}" />
+      <Setter Property="Command" Value="{Binding DataContext.KeyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+    </Style>
+    <ItemsPanelTemplate x:Key="Row"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" /></ItemsPanelTemplate>
+    <DataTemplate x:Key="KeyTemplate"><Button Style="{StaticResource Key}" /></DataTemplate>
+  </UserControl.Resources>
+
+  <Grid Background="{StaticResource C1}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Button Style="{StaticResource WhiteButton}" Content="{Binding L[Common.Back]}" Command="{Binding BackCommand}"
+            HorizontalAlignment="Left" Margin="40,30,0,0" />
+
+    <StackPanel Grid.Row="1" Margin="60,30,60,0">
+      <TextBlock Text="{Binding L[Login.Title]}" FontSize="56" FontWeight="Black" Foreground="White" TextAlignment="Center" />
+      <!-- QR code reader -->
+      <Border Background="{StaticResource C3}" CornerRadius="15" Padding="30,24" Margin="0,40,0,0" Effect="{StaticResource Shadow}"
+              Visibility="{Binding HasScanner, Converter={StaticResource BoolToVisible}}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Left" Text="▣" FontSize="90" Foreground="{StaticResource C1}" VerticalAlignment="Center" Margin="0,0,24,0" />
+          <TextBlock Text="{Binding L[Login.ScanHint]}" FontSize="34" FontWeight="ExtraBold" Foreground="{StaticResource C4}" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <TextBlock Text="{Binding L[Login.TypeHint]}" FontSize="30" FontWeight="Bold" Foreground="White" TextAlignment="Center" Margin="0,40,0,16" />
+      <Border Background="{StaticResource C3}" CornerRadius="10" Height="110" Padding="20,0">
+        <TextBlock Text="{Binding Code}" FontSize="56" FontWeight="Black" Foreground="{StaticResource C4}" TextAlignment="Center"
+                   VerticalAlignment="Center" TextWrapping="NoWrap" />
+      </Border>
+      <Grid MinHeight="60" Margin="0,12,0,0">
+        <TextBlock Text="{Binding ErrorText}" FontSize="28" FontWeight="Bold" Foreground="White" TextAlignment="Center"
+                   Visibility="{Binding ErrorText, Converter={StaticResource NullToCollapsed}}">
+          <TextBlock.Background><SolidColorBrush Color="#FFD32F2F" /></TextBlock.Background>
+        </TextBlock>
+        <TextBlock Text="{Binding L[Login.Checking]}" FontSize="28" Foreground="White" TextAlignment="Center"
+                   Visibility="{Binding Busy, Converter={StaticResource BoolToVisible}}" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Screen keyboard: digits, letters, clear / back / OK -->
+    <StackPanel Grid.Row="2" VerticalAlignment="Top" Margin="0,20,0,0">
+      <ItemsControl ItemsSource="{x:Static vm:LoginViewModel.DigitKeys}" ItemsPanel="{StaticResource Row}" ItemTemplate="{StaticResource KeyTemplate}" />
+      <ItemsControl ItemsSource="{x:Static vm:LoginViewModel.LetterRows}" Margin="0,16,0,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <ItemsControl ItemsSource="{Binding}" ItemsPanel="{StaticResource Row}" ItemTemplate="{StaticResource KeyTemplate}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+        <Button Style="{StaticResource OutlineButton}" BorderBrush="White" Foreground="White" Content="{Binding L[Login.Clear]}" Command="{Binding ClearCommand}" MinWidth="200" />
+        <Button Style="{StaticResource WhiteButton}" Content="⌫" Command="{Binding BackspaceCommand}" MinWidth="160" FontSize="36" />
+        <Button Style="{StaticResource WhiteButton}" Content="{Binding L[Login.Validate]}" Command="{Binding ValidateCommand}" MinWidth="260" />
+      </StackPanel>
+    </StackPanel>
+
+    <Button Grid.Row="3" Style="{StaticResource OutlineButton}" BorderBrush="White" Foreground="White"
+            Content="{Binding L[Home.HowToCreateAccount]}" Command="{Binding HowToCreateAccountCommand}"
+            HorizontalAlignment="Center" Margin="0,0,0,60" />
+  </Grid>
+</UserControl>

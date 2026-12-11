@@ -32,5 +32,14 @@
         <ControlTemplate TargetType="Button"><Border Background="Transparent" /></ControlTemplate>
       </Button.Template>
     </Button>
+
+    <!-- Customer accounts (Features:CustomerAccounts): above the "touch the screen" area. A QR code shown to the
+         reader logs in straight away, without these buttons. -->
+    <StackPanel Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,0,0,60"
+                Visibility="{Binding AccountsEnabled, Converter={StaticResource BoolToVisible}}">
+      <Button Style="{StaticResource WhiteButton}" Content="{Binding L[Home.Login]}" Command="{Binding LoginCommand}" MinWidth="380" MinHeight="100" FontSize="32" />
+      <Button Style="{StaticResource OutlineButton}" BorderBrush="White" Foreground="White" Content="{Binding L[Home.HowToCreateAccount]}"
+              Command="{Binding HowToCreateAccountCommand}" MinWidth="380" MinHeight="100" FontSize="26" />
+    </StackPanel>
   </Grid>
 </UserControl>

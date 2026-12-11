@@ -173,12 +173,17 @@ public sealed class PaymentOptions
     public decimal CashChangeStep { get; init; } = 0.05m;
 }
 
+/// <summary>QR code reader used to log customers in (with <c>Features:CustomerAccounts</c>).</summary>
 public sealed class QrScannerOptions
 {
-    /// <summary>"Serial" (dedicated COM port) or "Keyboard" (scanner typing into the app).</summary>
-    public string Mode { get; init; } = "Keyboard";
+    /// <summary>
+    /// "Serial": reader on a COM / virtual COM port (<see cref="Port"/>), each code ended by CR or LF.
+    /// "Simulator": codes typed in the developer panel. "None" (default): no reader, the code is typed on screen.
+    /// </summary>
+    public string Mode { get; init; } = "None";
     public string? Port { get; init; }
-    /// <summary>Keyboard-wedge scanners set to QWERTY type wrong characters on an AZERTY Windows; we remap them.</summary>
+    public int BaudRate { get; init; } = 9600;
+    /// <summary>Keyboard-wedge readers (not supported yet): QWERTY readers on an AZERTY Windows type wrong characters.</summary>
     public bool ScannerIsQwerty { get; init; } = true;
     public int ExpectedLength { get; init; } = 14;
 }

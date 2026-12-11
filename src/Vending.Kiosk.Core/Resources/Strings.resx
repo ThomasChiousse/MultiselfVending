@@ -126,4 +126,41 @@ COMMANDER</value></data>
   <data name="Layout.Added" xml:space="preserve"><value>Nouvelles voies (vides, à remplir) :</value></data>
   <data name="Layout.Check" xml:space="preserve"><value>La machine ne dit pas si une spirale a été déplacée d'un emplacement à un autre : vérifiez le contenu des voies conservées sur ces plateaux.</value></data>
   <data name="Layout.Apply" xml:space="preserve"><value>Appliquer</value></data>
+  <data name="Home.Login" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="Home.HowToCreateAccount" xml:space="preserve"><value>Comment créer un compte ?</value></data>
+  <data name="Login.Title" xml:space="preserve"><value>Connexion à mon compte</value></data>
+  <data name="Login.ScanHint" xml:space="preserve"><value>Présentez le QR code de votre compte devant le lecteur</value></data>
+  <data name="Login.TypeHint" xml:space="preserve"><value>ou saisissez le code inscrit sous le QR code :</value></data>
+  <data name="Login.Validate" xml:space="preserve"><value>Valider</value></data>
+  <data name="Login.Clear" xml:space="preserve"><value>Effacer</value></data>
+  <data name="Login.Checking" xml:space="preserve"><value>Vérification…</value></data>
+  <data name="Account.UnknownCard" xml:space="preserve"><value>Aucun compte ne correspond à ce code.</value></data>
+  <data name="Account.Unavailable" xml:space="preserve"><value>Impossible de vérifier votre compte pour le moment. Réessayez dans quelques instants.</value></data>
+  <data name="Account.PinLocked" xml:space="preserve"><value>Code erroné trop de fois : votre solde n'est pas utilisable pour cette visite. Vous pouvez payer par carte ou en espèces.</value></data>
+  <data name="Account.Hello" xml:space="preserve"><value>Bonjour {0}</value></data>
+  <data name="Account.Balance" xml:space="preserve"><value>Solde : {0}</value></data>
+  <data name="Account.LogOut" xml:space="preserve"><value>Se déconnecter</value></data>
+  <data name="Pin.Title" xml:space="preserve"><value>{0}, saisissez le code de votre compte</value></data>
+  <data name="Pin.Wrong" xml:space="preserve"><value>Code incorrect, encore {0} essai(s).</value></data>
+  <data name="Payment.YourBalance" xml:space="preserve"><value>Votre solde : {0}</value></data>
+  <data name="Payment.PayWithBalance" xml:space="preserve"><value>Payer avec mon solde</value></data>
+  <data name="Payment.UseBalance" xml:space="preserve"><value>Utiliser mon solde</value></data>
+  <data name="Payment.StopUsingBalance" xml:space="preserve"><value>Ne pas utiliser mon solde</value></data>
+  <data name="Payment.BalanceUsed" xml:space="preserve"><value>{0} payés avec votre solde</value></data>
+  <data name="Payment.LeftToPay" xml:space="preserve"><value>Reste à payer : {0}</value></data>
+  <data name="Sale.BalancePart" xml:space="preserve"><value>{0} pris sur votre solde</value></data>
+  <data name="Sale.PayingWithBalance" xml:space="preserve"><value>Paiement avec votre solde</value></data>
+  <data name="Thanks.FromBalance" xml:space="preserve"><value>dont {0} pris sur votre solde</value></data>
+  <data name="Thanks.CreditedToBalance" xml:space="preserve"><value>{0} de monnaie n'ont pas pu être rendus : ils ont été ajoutés à votre solde.</value></data>
+  <data name="Tutorial.Title1" xml:space="preserve"><value>Créer</value></data>
+  <data name="Tutorial.Title2" xml:space="preserve"><value>mon compte</value></data>
+  <data name="Tutorial.Step1" xml:space="preserve"><value>Scannez le QR code avec votre téléphone</value></data>
+  <data name="Tutorial.Step2" xml:space="preserve"><value>Remplissez le formulaire et faites vérifier votre âge</value></data>
+  <data name="Tutorial.Step3" xml:space="preserve"><value>Présentez le QR code de votre compte au lecteur du kiosque</value></data>
+  <data name="Tutorial.ScanMe" xml:space="preserve"><value>Scannez-moi</value></data>
+  <data name="Tutorial.FeaturesTitle" xml:space="preserve"><value>Avec votre compte :</value></data>
+  <data name="Tutorial.Feature1" xml:space="preserve"><value>Accès à tous les produits, y compris ceux réservés aux majeurs</value></data>
+  <data name="Tutorial.Feature2" xml:space="preserve"><value>Un solde utilisable dans ce magasin</value></data>
+  <data name="Tutorial.Feature3" xml:space="preserve"><value>La monnaie non rendue est ajoutée à votre solde</value></data>
+  <data name="Tutorial.Feature4" xml:space="preserve"><value>Paiement rapide avec votre code</value></data>
 </root>

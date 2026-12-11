@@ -50,7 +50,8 @@ src/
   Vending.Hardware.Printing      USB receipt printer (model to identify)              ⏳
   Vending.Hardware.Simulators    fakes for every device, selectable in config        ✅
   Vending.Application            cash session, card sale, dispense orchestrator, crash recovery, configuration ✅; sync, monitors ⏳
-  Vending.Persistence            EF Core + SQL Server: model, migration, stores, sale journal ✅
+  Vending.Persistence            EF Core + SQL Server: model, migration, stores, sale journal, customer accounts ✅
+  Vending.Integration.Smocli     central customer database (SMOCLI): token/GetMag API + SQL (accounts, CREDIT) 🟡 untested against the real server
   Vending.Contracts              DTOs shared by API ⇄ kiosk ⇄ backoffice              ⏳
   Vending.Kiosk.Core             screen logic (view models), localization, composition — no WPF, tested headless ✅
   Vending.Kiosk                  WPF views, 1080×1920, simulator panel               🟡 builds; not yet run on Windows

@@ -104,7 +104,33 @@
 
     <TextBlock Grid.Row="2" Text="{Binding L[Payment.Title]}" Style="{StaticResource Title}" FontSize="32" TextAlignment="Center" Margin="0,0,0,20" />
 
-    <WrapPanel Grid.Row="3" HorizontalAlignment="Center">
+    <StackPanel Grid.Row="3">
+    <!-- Logged-in customer: the balance pays everything, or part of it with the rest by card / cash. -->
+    <Border Background="{StaticResource C2}" CornerRadius="15" Padding="30,20" Margin="20,0,20,20" HorizontalAlignment="Center" MinWidth="840">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Visibility" Value="Collapsed" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding CanUseBalance}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+            <DataTrigger Binding="{Binding UsingBalance}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <StackPanel>
+        <TextBlock Text="{Binding BalanceText}" FontSize="28" FontWeight="ExtraBold" Foreground="{StaticResource C4}" HorizontalAlignment="Center" />
+        <Button Style="{StaticResource PrimaryButton}" Content="{Binding L[Payment.PayWithBalance]}" Command="{Binding PayWithBalanceCommand}"
+                HorizontalAlignment="Center" MinWidth="420" Visibility="{Binding BalanceCoversAll, Converter={StaticResource BoolToVisible}}" />
+        <Button Style="{StaticResource PrimaryButton}" Content="{Binding L[Payment.UseBalance]}" Command="{Binding UseBalanceCommand}"
+                HorizontalAlignment="Center" MinWidth="420" Visibility="{Binding CanUsePartOfBalance, Converter={StaticResource BoolToVisible}}" />
+        <StackPanel Visibility="{Binding UsingBalance, Converter={StaticResource BoolToVisible}}">
+          <TextBlock Text="{Binding BalanceUsedText}" FontSize="24" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+          <TextBlock Text="{Binding LeftToPayText}" FontSize="34" FontWeight="Black" Foreground="{StaticResource C1}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+          <Button Style="{StaticResource OutlineButton}" Content="{Binding L[Payment.StopUsingBalance]}" Command="{Binding StopUsingBalanceCommand}"
+                  HorizontalAlignment="Center" FontSize="22" MinHeight="60" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <WrapPanel HorizontalAlignment="Center">
       <Button Style="{StaticResource PaymentTile}" Command="{Binding PayByCardCommand}"
               Visibility="{Binding CardAvailable, Converter={StaticResource BoolToVisible}}">
         <StackPanel>
@@ -120,6 +146,7 @@
         </StackPanel>
       </Button>
     </WrapPanel>
+    </StackPanel>
 
     <!-- Ticket -->
     <StackPanel Grid.Row="4" HorizontalAlignment="Center" Margin="0,50,0,40"

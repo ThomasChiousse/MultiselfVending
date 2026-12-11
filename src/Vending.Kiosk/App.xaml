@@ -228,5 +228,8 @@
     <DataTemplate DataType="{x:Type vm:ManagerViewModel}"><v:ManagerView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChannelEditorViewModel}"><v:ChannelEditorView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:LayoutChangesViewModel}"><v:LayoutChangesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LoginViewModel}"><v:LoginView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PinPadViewModel}"><v:PinPadView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AccountTutorialViewModel}"><v:AccountTutorialView /></DataTemplate>
   </Application.Resources>
 </Application>

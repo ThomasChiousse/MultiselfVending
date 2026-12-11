@@ -32,6 +32,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
             foreach (var m in machines.Machines) _doorOpen[m.Machine] = m.IsDoorOpen;
             machines.StateChanged += OnMachineState;
         }
+        if (context.Scanner is { } scanner) scanner.CodeScanned += OnCodeScanned;
     }
 
     public KioskContext Context { get; }
@@ -142,6 +143,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         }
         CloseOverlay();
         Cart = null;
+        EndCustomerSession();
         L.Reset();
         Current = new HomeViewModel(this);
 
@@ -163,6 +165,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     {
         CloseOverlay();
         Cart = null;
+        EndCustomerSession();
         Touch();
         Context.Log?.ManagerOpened(machine);
         Current = new ManagerViewModel(this, machine);
@@ -315,6 +318,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         ShowPaymentChoice();
     }
 
+    /// <summary>Card / cash means of this kiosk (the balance is offered on top, on the payment screen).</summary>
     public IReadOnlyList<PaymentMethod> AvailablePaymentMethods =>
         [.. new[] { (Context.Card is not null, PaymentMethod.Card), (Context.Cash is not null, PaymentMethod.Cash) }
             .Where(x => x.Item1).Select(x => x.Item2)];
@@ -322,6 +326,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public void ShowPaymentChoice()
     {
         CloseOverlay();
+        BalancePart = 0;
         // Always shown, even with a single payment means: it holds the recap and the ticket question.
         Current = new PaymentChoiceViewModel(this, AvailablePaymentMethods);
     }
@@ -339,8 +344,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         sale.Start();
     }
 
-    public void ShowThanks(decimal charged, decimal refunded, decimal owed, bool paymentProblem, string? collectFrom = null) =>
-        Current = new ThanksViewModel(this, charged, refunded, owed, paymentProblem, collectFrom);
+    public void ShowThanks(decimal charged, decimal refunded, decimal owed, bool paymentProblem, string? collectFrom = null,
+        decimal balanceCharged = 0, decimal creditedToBalance = 0) =>
+        Current = new ThanksViewModel(this, charged, refunded, owed, paymentProblem, collectFrom, balanceCharged, creditedToBalance);
 
     /// <summary>Removes what can no longer be served and tells the customer.</summary>
     public void CartNoLongerAvailable(IReadOnlyDictionary<int, int> missing)
@@ -386,6 +392,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     {
         _inactivityTimer.Dispose();
         if (Context.Machines is { } machines) machines.StateChanged -= OnMachineState;
+        if (Context.Scanner is { } scanner) scanner.CodeScanned -= OnCodeScanned;
         Current.Dispose();
         Overlay?.Dispose();
     }

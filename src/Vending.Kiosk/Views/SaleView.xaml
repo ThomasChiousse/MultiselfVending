@@ -10,9 +10,13 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Border Background="{StaticResource C1}" CornerRadius="10" Padding="50,14" HorizontalAlignment="Center">
-      <TextBlock Text="{Binding TotalText}" FontSize="64" FontWeight="Black" Foreground="White" />
-    </Border>
+    <StackPanel HorizontalAlignment="Center">
+      <Border Background="{StaticResource C1}" CornerRadius="10" Padding="50,14" HorizontalAlignment="Center">
+        <TextBlock Text="{Binding TotalText}" FontSize="64" FontWeight="Black" Foreground="White" />
+      </Border>
+      <TextBlock Text="{Binding BalancePartText}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource C1}" HorizontalAlignment="Center" Margin="0,12,0,0"
+                 Visibility="{Binding BalancePartText, Converter={StaticResource NullToCollapsed}}" />
+    </StackPanel>
 
     <!-- Problem: declined, cancelled, terminal not answering -->
     <StackPanel Grid.Row="1" Margin="0,50,0,0" Visibility="{Binding Phase, Converter={StaticResource EqualsToVisible}, ConverterParameter=Problem}">

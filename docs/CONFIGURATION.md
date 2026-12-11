@@ -13,7 +13,7 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[Hardware] COM-CE` | `Jsd.Port` | `Simulator` runs without hardware |
 | `[Hardware] NOMBRE-CE` | `Jsd.Machines[]` | one entry per ES-Plus (0–3) |
 | `[Hardware] COM-TPE` | `Payment.IngenicoPort` | |
-| `[Hardware] COM-DOUCHETTE`, `DOUCHETTE-COM` | `QrScanner.Mode` / `QrScanner.Port` | `Serial` or `Keyboard` |
+| `[Hardware] COM-DOUCHETTE`, `DOUCHETTE-COM` | `QrScanner.Mode` / `QrScanner.Port` | `Serial` (COM / virtual COM), `Simulator` or `None` |
 | `[Douchettes] Qwerty` | `QrScanner.ScannerIsQwerty` | |
 | `[SPECIAL] TAILLECODEBARRE` | `QrScanner.ExpectedLength` | |
 | `[Distributeur] NumPoste`, `NomDistri` | `Shop.PaymentModuleId`, `Shop.Name` | |
@@ -57,6 +57,48 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[Extensions] Casiers`, `PathExeCasiers` | lockers are no longer used (can be added back: the JSD drives them as machine 3) |
 | `[DistributionV8] ModeEtudiant` | no longer relevant |
 | `[AGE] CARTEOBLIGATOIRE`, `[SPECIAL] BLOACC` | no longer used |
+
+## Customer accounts (SMOCLI)
+
+Off unless `Kiosk:Features:CustomerAccounts` is `true`. Accounts are created (with the age check) in the customers'
+web app, in the central SMOCLI database. A customer logs in by showing the account's QR code to the reader, or by
+typing the code written under it on the screen keyboard ("Se connecter" on the home screen). The QR code works on
+the home, login, catalogue and payment screens. The account's code (PIN, `CODECARTE`) is asked only before the
+balance is used; after `Accounts.MaxPinAttempts` wrong codes the balance is locked for the visit.
+
+- **First login on a kiosk**: the account is read from SMOCLI (`CLIENT`, balance of this shop in `CREDIT`) and kept
+  in the kiosk database (`Customers`). Next logins work even when SMOCLI is unreachable.
+- **Balance**: per shop, the kiosk database is the reference. Every change (sale with the balance, change the coin
+  changer could not give) is written to `CustomerMovements` and copied right away to `CREDIT.MONTANT` in SMOCLI;
+  if SMOCLI is unreachable, it is sent again every `Accounts.SyncMinutes`.
+- **Paying**: "Payer avec mon solde" when the balance covers the order; otherwise "Utiliser mon solde" and the
+  rest by card or cash. Products that do not fall are refunded on the card / in coins first; the balance pays at
+  most what was delivered.
+- **Shop id in SMOCLI**: `Accounts.Smocli.StoreId` if set, otherwise asked to the API
+  (`/TOKEN` with `ApiUser` / `ApiPassword`, then `api/Info/GetMag?id=<ShopCode>`).
+
+Put the credentials in `appsettings.local.json` next to the exe (never committed):
+
+```json
+{
+  "Kiosk": {
+    "Features": { "CustomerAccounts": true },
+    "QrScanner": { "Mode": "Serial", "Port": "COM5" },
+    "Accounts": {
+      "Smocli": {
+        "ApiUser": "<API user>",
+        "ApiPassword": "<API password>",
+        "ShopCode": "<this kiosk's code for GetMag>",
+        "ConnectionString": "Server=<host>\\<instance>,<port>;Database=SMOCLI;User Id=<user>;Password=<password>;TrustServerCertificate=True"
+      }
+    }
+  }
+}
+```
+
+Without `ConnectionString`, only accounts already on this kiosk can log in (a warning is shown at start-up).
+The home screen's "Comment créer un compte" page uses two pictures from the image folder:
+`account/phone.png` and `account/qrcode.png` (the web app's QR code).
 
 ## Pictures and home videos (media server / FTP)
 

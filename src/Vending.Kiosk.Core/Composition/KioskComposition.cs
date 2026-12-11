@@ -3,11 +3,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Vending.Application.Accounts;
 using Vending.Application.Configuration;
 using Vending.Application.Dispensing;
 using Vending.Hardware.Abstractions.Cash;
 using Vending.Hardware.Abstractions.Dispensing;
 using Vending.Hardware.Abstractions.Payment;
+using Vending.Hardware.Abstractions.Scanning;
 using Vending.Hardware.Abstractions.Transport;
 using Vending.Hardware.CoinChanger.Cf7000;
 using Vending.Hardware.Jofemar.JConnect;
@@ -15,6 +17,7 @@ using Vending.Hardware.Jofemar.Vision;
 using Vending.Hardware.Payment.Ingenico;
 using Vending.Hardware.Payment.Pax;
 using Vending.Hardware.Simulators;
+using Vending.Integration.Smocli;
 using Vending.Kiosk.Core.Localization;
 using Vending.Persistence;
 
@@ -28,7 +31,8 @@ public sealed class SimulatorDevices
     public SimulatedCoinChanger? CoinChanger { get; init; }
     public SimulatedMachines? Machines { get; init; }
     public SimulatedChannelLayout? Channels { get; init; }
-    public bool Any => Dispenser is not null || Terminal is not null || CoinChanger is not null;
+    public SimulatedCodeScanner? Scanner { get; init; }
+    public bool Any => Dispenser is not null || Terminal is not null || CoinChanger is not null || Scanner is not null;
 }
 
 /// <summary>"Simulators" section: timings of the simulated devices (defaults feel like the real machine).</summary>
@@ -166,7 +170,38 @@ public static class KioskComposition
             }
         }
 
-        services.AddSingleton(new SimulatorDevices { Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger, Machines = simMachines, Channels = simChannels });
+        // --- customer accounts -----------------------------------------------------------------------------
+        SimulatedCodeScanner? simScanner = null;
+        if (options.Features.CustomerAccounts)
+        {
+            var smocli = options.Accounts.Smocli;
+            services.AddSingleton<EfCustomerStore>();
+            if (!string.IsNullOrWhiteSpace(smocli.ConnectionString))
+            {
+                services.AddSingleton(sp => new SmocliApi(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, smocli, sp.GetService<TimeProvider>()));
+                services.AddSingleton<ICustomerDirectory>(sp => new SmocliDirectory(smocli,
+                    string.IsNullOrWhiteSpace(smocli.StoreId) ? sp.GetRequiredService<SmocliApi>() : null));
+            }
+            services.AddSingleton(sp => new CustomerAccounts(sp.GetRequiredService<EfCustomerStore>(), sp.GetService<ICustomerDirectory>(),
+                sp.GetService<ILogger<CustomerAccounts>>()));
+
+            var qr = options.QrScanner;
+            if (qr.Mode.Equals(Simulator, StringComparison.OrdinalIgnoreCase))
+            {
+                simScanner = new SimulatedCodeScanner();
+                services.AddSingleton<ICodeScanner>(simScanner);
+            }
+            else if (qr.Mode.Equals("Serial", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(qr.Port))
+            {
+                services.AddSingleton<ICodeScanner>(_ => new LineCodeScanner(() => new SerialPortTransport(qr.Port, qr.BaudRate)));
+            }
+        }
+
+        services.AddSingleton(new SimulatorDevices
+        {
+            Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger, Machines = simMachines, Channels = simChannels,
+            Scanner = simScanner,
+        });
         services.AddSingleton<Media.IMediaRemote, Media.FtpMediaRemote>();
         services.AddSingleton(sp => new Media.MediaLibrary(sp.GetRequiredService<IDbContextFactory<VendingDbContext>>(),
             sp.GetService<Media.IMediaRemote>(),

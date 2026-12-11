@@ -35,6 +35,15 @@ public sealed class KioskContext
     public CardSaleProcessor? Card { get; }
     public CashSaleProcessor? Cash { get; }
 
+    /// <summary>Customer accounts (login with the QR code, balance). Null when the feature is off.</summary>
+    public Application.Accounts.CustomerAccounts? Accounts { get; init; }
+
+    /// <summary>Sales paid entirely with the customer's balance. Null when accounts are off.</summary>
+    public AccountSaleProcessor? AccountSales { get; init; }
+
+    /// <summary>QR code reader (customer login). Null when none is configured.</summary>
+    public Hardware.Abstractions.Scanning.ICodeScanner? Scanner { get; init; }
+
     /// <summary>Doors and temperatures (manager screen, door-triggered access).</summary>
     public Hardware.Abstractions.Machines.IMachineMonitor? Machines { get; init; }
 

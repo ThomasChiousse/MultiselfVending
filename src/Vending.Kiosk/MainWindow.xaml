@@ -32,7 +32,18 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Image Source="/Assets/Images/logo_multiself.png" Width="200" Height="70" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,80,0" />
+        <Image Source="/Assets/Images/logo_multiself.png" Width="200" Height="70" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,80,0"
+               Visibility="{Binding IsLoggedIn, Converter={StaticResource FalseToVisible}}" />
+        <!-- Logged-in customer: name, balance, log out (the session also ends when the kiosk goes home). -->
+        <DockPanel HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,30,0" MaxWidth="330"
+                   Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVisible}}">
+          <Button DockPanel.Dock="Bottom" Style="{StaticResource OutlineButton}" Content="{Binding L[Account.LogOut]}" Command="{Binding LogOutCommand}"
+                  FontSize="18" MinHeight="44" Padding="16,2" Margin="0,6,0,0" HorizontalAlignment="Right" />
+          <StackPanel HorizontalAlignment="Right">
+            <TextBlock Text="{Binding CustomerName}" FontSize="22" FontWeight="ExtraBold" Foreground="{StaticResource C4}" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding BalanceText}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource C1}" TextAlignment="Right" />
+          </StackPanel>
+        </DockPanel>
       </Grid>
 
       <ContentControl Grid.Row="1" Content="{Binding Current}" />

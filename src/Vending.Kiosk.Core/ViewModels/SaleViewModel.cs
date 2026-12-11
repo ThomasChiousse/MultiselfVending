@@ -46,10 +46,13 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
     private readonly ShellViewModel _shell;
     private CashSale? _cash;
 
+    private readonly SaleCustomer? _customer;
+
     public SaleViewModel(ShellViewModel shell, PaymentMethod method) : base(shell.L)
     {
         _shell = shell;
         Method = method;
+        _customer = shell.SaleCustomer;
         foreach (var (productId, count) in shell.Cart!.RequestedUnits())
             for (var i = 0; i < count; i++)
             {
@@ -58,7 +61,12 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
                     product is { ImagePaths.Count: > 0 } ? product.ImagePaths[0] : null, L));
             }
         TotalText = L.Money(shell.Cart.TotalInclVat);
+        var balancePart = _customer?.PartOf(shell.Cart.TotalInclVat) ?? 0;
+        BalancePartText = balancePart > 0 && method != PaymentMethod.Account ? L.Format("Sale.BalancePart", L.Money(balancePart)) : null;
     }
+
+    /// <summary>"3,20 € pris sur votre solde": the rest is paid by card / cash.</summary>
+    public string? BalancePartText { get; }
 
     public PaymentMethod Method { get; }
     public bool IsCash => Method == PaymentMethod.Cash;
@@ -113,6 +121,7 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
         Phase = SalePhase.Paying;
         ProblemText = null;
         if (Method == PaymentMethod.Card) _ = RunCardAsync();
+        else if (Method == PaymentMethod.Account) _ = RunAccountAsync();
         else StartCash();
     }
 
@@ -123,7 +132,7 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
         CardSaleResult result;
         try
         {
-            result = await ctx.Card!.RunAsync(_shell.Cart!, ctx.Inventory, ctx.DispenseInfo, ctx.Today, ctx.Journal, this).ConfigureAwait(false);
+            result = await ctx.Card!.RunAsync(_shell.Cart!, ctx.Inventory, ctx.DispenseInfo, ctx.Today, ctx.Journal, this, _customer).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
         {
@@ -151,7 +160,8 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
                     MarkUndelivered();
                     var cardWhere = CollectFromText;
                     _shell.Context.Log?.CardSaleFinished(result.Status, result.Charged, result.Refunded, cardWhere);
-                    _shell.ShowThanks(result.Charged, result.Refunded, 0, result.Status == CardSaleStatus.CaptureFailed, cardWhere);
+                    _shell.SettleBalance(result.BalanceCharged, 0, result.SaleId);
+                    _shell.ShowThanks(result.Charged, result.Refunded, 0, result.Status == CardSaleStatus.CaptureFailed, cardWhere, result.BalanceCharged);
                     break;
             }
         });
@@ -160,7 +170,7 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
     private void StartCash()
     {
         var ctx = _shell.Context;
-        _cash = ctx.Cash!.Start(_shell.Cart!, ctx.Inventory, ctx.DispenseInfo, ctx.Today, out var notAvailable, ctx.Journal, this);
+        _cash = ctx.Cash!.Start(_shell.Cart!, ctx.Inventory, ctx.DispenseInfo, ctx.Today, out var notAvailable, ctx.Journal, this, _customer);
         if (_cash is null)
         {
             _shell.CartNoLongerAvailable(notAvailable!.Missing!);
@@ -187,14 +197,62 @@ public sealed partial class SaleViewModel : ScreenViewModel, ISaleProgress
             if (result.Status == CashSaleStatus.Cancelled)
             {
                 _shell.Context.Log?.CashSaleFinished(CashSaleStatus.Cancelled, 0, result.Payout.Paid, result.Owed, null);
-                if (result.Owed > 0) _shell.ShowThanks(0, 0, result.Owed, false);
+                if (result.Owed > 0)
+                {
+                    var (cancelOwed, cancelCredit) = CreditOwed(result.Owed, result.SaleId);
+                    _shell.ShowThanks(0, 0, cancelOwed, false, null, 0, cancelCredit);
+                }
                 else ShowProblem(L["Sale.Cancelled"]);
                 return;
             }
             MarkUndelivered();
             var where = CollectFromText;
             _shell.Context.Log?.CashSaleFinished(result.Status, result.Charged, result.Refunded, result.Owed, where);
-            _shell.ShowThanks(result.Charged, result.Refunded, result.Owed, false, where);
+            var (owed, credited) = CreditOwed(result.Owed, null);
+            _shell.SettleBalance(result.BalanceCharged, credited, result.SaleId);
+            _shell.ShowThanks(result.Charged, result.Refunded, owed, false, where, result.BalanceCharged, credited);
+        });
+    }
+
+    /// <summary>
+    /// Change the coin changer could not give: a logged-in customer gets it on their balance instead of a voucher.
+    /// Returns what is still owed (shown) and what goes to the balance. <paramref name="creditNow"/> = sale id to
+    /// credit right away (cancelled sale); otherwise the caller settles debit and credit together.
+    /// </summary>
+    private (decimal Owed, decimal Credited) CreditOwed(decimal owed, Guid? creditNow)
+    {
+        if (owed <= 0 || !_shell.IsLoggedIn) return (owed, 0);
+        if (creditNow is not null) _shell.SettleBalance(0, owed, creditNow);
+        return (0, owed);
+    }
+
+    private async Task RunAccountAsync()
+    {
+        Instruction = L["Sale.PayingWithBalance"];
+        var ctx = _shell.Context;
+        AccountSaleResult result;
+        try
+        {
+            result = await ctx.AccountSales!.RunAsync(_shell.Cart!, ctx.Inventory, ctx.DispenseInfo, ctx.Today, _customer!, ctx.Journal, this)
+                .ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _shell.Ui.Post(() => ShowProblem(ex.Message));
+            return;
+        }
+        _shell.Ui.Post(() =>
+        {
+            if (result.Status == AccountSaleStatus.NotAvailable)
+            {
+                _shell.CartNoLongerAvailable(result.Missing!);
+                return;
+            }
+            MarkUndelivered();
+            var where = CollectFromText;
+            _shell.Context.Log?.AccountSaleFinished(result.Status, result.Charged, result.Refunded, where);
+            _shell.SettleBalance(result.Charged, 0, result.SaleId);
+            _shell.ShowThanks(0, result.Refunded, 0, false, where, result.Charged);
         });
     }
 

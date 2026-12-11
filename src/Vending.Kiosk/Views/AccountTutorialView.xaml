@@ -1,0 +1,73 @@
+<UserControl x:Class="Vending.Kiosk.Views.AccountTutorialView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- "Comment créer un compte", laid out like the previous kiosk's account window:
+       title and numbered steps with the phone on the right, then what an account gives and the web app's QR code.
+       Pictures: account/phone.png and account/qrcode.png in the image folder. -->
+  <Grid Background="{StaticResource C1}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Button Style="{StaticResource WhiteButton}" Content="{Binding L[Common.Back]}" Command="{Binding BackCommand}"
+            HorizontalAlignment="Left" Margin="40,30,0,0" />
+
+    <Grid Grid.Row="1" Margin="0,20,20,20">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="450" />
+      </Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center">
+        <Border Background="{StaticResource C3}" CornerRadius="0,8,8,0" Padding="60,20,30,20" HorizontalAlignment="Left" Width="520" Margin="0,0,0,40">
+          <StackPanel>
+            <TextBlock Text="{Binding L[Tutorial.Title1]}" FontSize="64" FontWeight="Black" Foreground="{StaticResource C1}" />
+            <TextBlock Text="{Binding L[Tutorial.Title2]}" FontSize="64" FontWeight="Black" Foreground="{StaticResource C4}" />
+          </StackPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Steps}" Margin="40,0,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="0,12">
+                <Border DockPanel.Dock="Left" Width="56" Height="56" CornerRadius="28" Background="{StaticResource C3}" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Number}" FontSize="30" FontWeight="Black" Foreground="{StaticResource C1}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="{Binding Text}" FontSize="30" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="20,0,0,0" />
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <Image Grid.Column="1" Source="{Binding PhoneImage, Converter={StaticResource Media}}" Stretch="Uniform" MaxHeight="700" />
+    </Grid>
+
+    <Border Grid.Row="2" Background="{StaticResource C3}" CornerRadius="15" Margin="40,0,40,60" Padding="40">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding L[Tutorial.FeaturesTitle]}" FontSize="34" FontWeight="Black" Foreground="{StaticResource C4}" Margin="0,0,0,16" />
+          <ItemsControl ItemsSource="{Binding Features}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel Margin="0,8">
+                  <TextBlock DockPanel.Dock="Left" Text="✓" FontSize="30" FontWeight="Black" Foreground="{StaticResource C1}" Margin="0,0,16,0" />
+                  <TextBlock Text="{Binding}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource C4}" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Style="{StaticResource PrimaryButton}" Content="{Binding L[Home.Login]}" Command="{Binding LoginCommand}"
+                  HorizontalAlignment="Left" Margin="0,30,0,0" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="30,0,0,0">
+          <TextBlock Text="{Binding L[Tutorial.ScanMe]}" FontSize="34" FontWeight="Black" Foreground="{StaticResource C1}" HorizontalAlignment="Center" />
+          <Image Source="{Binding QrImage, Converter={StaticResource Media}}" Width="320" Height="320" Stretch="Uniform" Margin="0,16,0,0" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

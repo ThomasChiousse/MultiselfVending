@@ -14,6 +14,10 @@
     <Border Background="{StaticResource C2}" CornerRadius="15" Padding="40,30" Margin="0,40,0,0">
       <StackPanel>
         <TextBlock Text="{Binding ChargedText}" FontSize="34" FontWeight="ExtraBold" Foreground="{StaticResource C4}" TextAlignment="Center" />
+        <TextBlock Text="{Binding BalanceChargedText}" FontSize="24" Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,10,0,0"
+                   Visibility="{Binding BalanceChargedText, Converter={StaticResource NullToCollapsed}}" />
+        <TextBlock Text="{Binding CreditedText}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource C1}" TextAlignment="Center" Margin="0,18,0,0"
+                   Visibility="{Binding CreditedText, Converter={StaticResource NullToCollapsed}}" />
         <TextBlock Text="{Binding RefundedText}" FontSize="24" Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,18,0,0"
                    Visibility="{Binding RefundedText, Converter={StaticResource NullToCollapsed}}" />
         <TextBlock Text="{Binding OwedText}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource Promo}" TextAlignment="Center" Margin="0,18,0,0"

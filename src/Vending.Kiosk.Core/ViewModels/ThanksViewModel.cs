@@ -7,12 +7,14 @@ namespace Vending.Kiosk.Core.ViewModels;
 public sealed class ThanksViewModel : ScreenViewModel
 {
     private readonly ITimer _backHome;
-    private readonly decimal _charged, _refunded, _owed;
+    private readonly decimal _charged, _refunded, _owed, _balanceCharged, _credited;
 
     public ThanksViewModel(ShellViewModel shell, decimal charged, decimal refunded, decimal owed, bool paymentProblem,
-        string? collectFrom = null) : base(shell.L)
+        string? collectFrom = null, decimal balanceCharged = 0, decimal creditedToBalance = 0) : base(shell.L)
     {
         CollectFromText = collectFrom;
+        _balanceCharged = balanceCharged;
+        _credited = creditedToBalance;
         _charged = charged;
         _refunded = refunded;
         _owed = owed;
@@ -27,13 +29,19 @@ public sealed class ThanksViewModel : ScreenViewModel
 
     /// <summary>Reminder of where the products are ("Vos produits sont dans : Machine 2").</summary>
     public string? CollectFromText { get; }
-    public bool IsAllGood => _refunded == 0 && _owed == 0 && !PaymentProblem;
+    public bool IsAllGood => _refunded == 0 && _owed == 0 && _credited == 0 && !PaymentProblem;
     public TimeSpan Delay { get; }
 
     /// <summary>Its own timer sends the customer home; no "are you still there?" here.</summary>
     public override bool AllowsInactivityTimeout => false;
 
-    public string ChargedText => L.Format("Thanks.Charged", L.Money(_charged));
+    public string ChargedText => L.Format("Thanks.Charged", L.Money(_charged + _balanceCharged));
+
+    /// <summary>"Dont 3,20 € pris sur votre solde".</summary>
+    public string? BalanceChargedText => _balanceCharged > 0 ? L.Format("Thanks.FromBalance", L.Money(_balanceCharged)) : null;
+
+    /// <summary>Change the coin changer could not give, added to the logged-in customer's balance instead.</summary>
+    public string? CreditedText => _credited > 0 ? L.Format("Thanks.CreditedToBalance", L.Money(_credited)) : null;
     public string? RefundedText => _refunded > 0 ? L.Format("Thanks.Refunded", L.Money(_refunded)) : null;
     public string? OwedText => _owed > 0 ? L.Format("Thanks.Owed", L.Money(_owed)) : null;
     public string? ProblemText => PaymentProblem ? L["Thanks.CaptureProblem"] : null;

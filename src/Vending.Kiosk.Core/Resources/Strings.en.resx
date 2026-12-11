@@ -126,4 +126,41 @@ ORDER</value></data>
   <data name="Layout.Added" xml:space="preserve"><value>New channels (empty, to be filled):</value></data>
   <data name="Layout.Check" xml:space="preserve"><value>The machine cannot tell whether a spiral was moved from one position to another: check the content of the remaining channels on these trays.</value></data>
   <data name="Layout.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Home.Login" xml:space="preserve"><value>Log in</value></data>
+  <data name="Home.HowToCreateAccount" xml:space="preserve"><value>How do I create an account?</value></data>
+  <data name="Login.Title" xml:space="preserve"><value>Log in to my account</value></data>
+  <data name="Login.ScanHint" xml:space="preserve"><value>Show your account's QR code to the reader</value></data>
+  <data name="Login.TypeHint" xml:space="preserve"><value>or type the code written under the QR code:</value></data>
+  <data name="Login.Validate" xml:space="preserve"><value>OK</value></data>
+  <data name="Login.Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Login.Checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Account.UnknownCard" xml:space="preserve"><value>No account matches this code.</value></data>
+  <data name="Account.Unavailable" xml:space="preserve"><value>Your account cannot be checked right now. Please try again in a moment.</value></data>
+  <data name="Account.PinLocked" xml:space="preserve"><value>Wrong code too many times: your balance cannot be used for this visit. You can pay by card or cash.</value></data>
+  <data name="Account.Hello" xml:space="preserve"><value>Hello {0}</value></data>
+  <data name="Account.Balance" xml:space="preserve"><value>Balance: {0}</value></data>
+  <data name="Account.LogOut" xml:space="preserve"><value>Log out</value></data>
+  <data name="Pin.Title" xml:space="preserve"><value>{0}, enter your account code</value></data>
+  <data name="Pin.Wrong" xml:space="preserve"><value>Wrong code, {0} attempt(s) left.</value></data>
+  <data name="Payment.YourBalance" xml:space="preserve"><value>Your balance: {0}</value></data>
+  <data name="Payment.PayWithBalance" xml:space="preserve"><value>Pay with my balance</value></data>
+  <data name="Payment.UseBalance" xml:space="preserve"><value>Use my balance</value></data>
+  <data name="Payment.StopUsingBalance" xml:space="preserve"><value>Don't use my balance</value></data>
+  <data name="Payment.BalanceUsed" xml:space="preserve"><value>{0} paid with your balance</value></data>
+  <data name="Payment.LeftToPay" xml:space="preserve"><value>Left to pay: {0}</value></data>
+  <data name="Sale.BalancePart" xml:space="preserve"><value>{0} taken from your balance</value></data>
+  <data name="Sale.PayingWithBalance" xml:space="preserve"><value>Paying with your balance</value></data>
+  <data name="Thanks.FromBalance" xml:space="preserve"><value>of which {0} from your balance</value></data>
+  <data name="Thanks.CreditedToBalance" xml:space="preserve"><value>{0} of change could not be given back: it has been added to your balance.</value></data>
+  <data name="Tutorial.Title1" xml:space="preserve"><value>Create</value></data>
+  <data name="Tutorial.Title2" xml:space="preserve"><value>my account</value></data>
+  <data name="Tutorial.Step1" xml:space="preserve"><value>Scan the QR code with your phone</value></data>
+  <data name="Tutorial.Step2" xml:space="preserve"><value>Fill in the form and have your age checked</value></data>
+  <data name="Tutorial.Step3" xml:space="preserve"><value>Show your account's QR code to the kiosk reader</value></data>
+  <data name="Tutorial.ScanMe" xml:space="preserve"><value>Scan me</value></data>
+  <data name="Tutorial.FeaturesTitle" xml:space="preserve"><value>With your account:</value></data>
+  <data name="Tutorial.Feature1" xml:space="preserve"><value>Access to every product, including those for adults only</value></data>
+  <data name="Tutorial.Feature2" xml:space="preserve"><value>A balance to spend in this shop</value></data>
+  <data name="Tutorial.Feature3" xml:space="preserve"><value>Change that could not be given back goes to your balance</value></data>
+  <data name="Tutorial.Feature4" xml:space="preserve"><value>Quick payment with your code</value></data>
 </root>

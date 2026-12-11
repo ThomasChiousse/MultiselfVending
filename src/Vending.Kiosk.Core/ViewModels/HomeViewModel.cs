@@ -8,6 +8,15 @@ public sealed partial class HomeViewModel(ShellViewModel shell) : ScreenViewMode
     public IReadOnlyList<string> Videos => Shell.Videos;
     public string ShopName => Shell.Context.Options.Shop.Name;
 
+    /// <summary>"Se connecter" / "Comment créer un compte" buttons.</summary>
+    public bool AccountsEnabled => Shell.AccountsEnabled;
+
     [RelayCommand]
     private void Start() => Shell.StartOrder();
+
+    [RelayCommand]
+    private void Login() => Shell.ShowLogin();
+
+    [RelayCommand]
+    private void HowToCreateAccount() => Shell.ShowAccountTutorial();
 }

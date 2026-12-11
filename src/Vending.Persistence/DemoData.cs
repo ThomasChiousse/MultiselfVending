@@ -12,6 +12,7 @@ public static class DemoData
     public static void Seed(VendingDbContext db, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(db);
+        SeedCustomer(db);
         if (db.Products.Any()) return;
 
         // The demo keeps fixed ids (screens and tests refer to them): SQL Server needs IDENTITY_INSERT for that,
@@ -25,6 +26,19 @@ public static class DemoData
         {
             db.Database.CloseConnection();
         }
+    }
+
+    /// <summary>Demo customer account (QR code "DEMO1", code 1234, 10 € in this shop), only known to this kiosk.</summary>
+    private static void SeedCustomer(VendingDbContext db)
+    {
+        if (db.Customers.Any()) return;
+        var now = DateTimeOffset.UtcNow;
+        db.Customers.Add(new Entities.CustomerEntity
+        {
+            CardNumber = "DEMO1", PinHash = EfCustomerStore.Hash("DEMO1", "1234"), FirstName = "Client", LastName = "Démo",
+            Balance = 10m, CreatedAt = now, LastVisitAt = now,
+        });
+        db.SaveChanges();
     }
 
     private static void Save(VendingDbContext db, string? identityTable = null)

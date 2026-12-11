@@ -1,14 +1,19 @@
 {
   "Kiosk": {
     "Shop": { "PaymentModuleId": "SHOP-0001-PM1", "Name": "Boutique test", "ApiBaseUrl": "https://api.example.invalid" },
-    "Features": { "Menus": true, "Recommendations": true, "HappyHours": true, "CustomerAccounts": true,
+    "Features": { "Menus": true, "Recommendations": true, "HappyHours": true, "CustomerAccounts": false,
                   "Microwave": false, "Laundry": false, "HomeVideos": true, "RemoteCommands": true },
     "Jsd": { "Port": "COM1", "Machines": [ { "Number": 0, "Label": "Machine 1", "LightOn": true } ] },
     "Dispensing": { "DefaultSpeed": 20, "DefaultPostDispenseTenths": 1, "MaxConcurrentDispenses": 10,
                     "CollectionWaitMinutes": 1, "ElevatorUpper": false, "ElevatorAdjustMilliseconds": 0, "BlinkLightAfterSale": false },
     "Payment": { "Card": true, "Account": true, "Cash": false, "Terminal": "Ingenico", "IngenicoPort": "COM2",
                  "PaxHost": "", "PaxPort": 5050, "SettlementTime": "03:00", "CashChangeStep": 0.05 },
-    "QrScanner": { "Mode": "Keyboard", "ScannerIsQwerty": true, "ExpectedLength": 14 },
+    "QrScanner": { "Mode": "Serial", "Port": "COM5", "BaudRate": 9600 },
+    "Accounts": {
+      "SyncMinutes": 5, "MaxPinAttempts": 3,
+      "Smocli": { "ApiBaseUrl": "https://www.vs2app.com:1512", "ApiUser": "", "ApiPassword": "", "ShopCode": "", "StoreId": "",
+                  "ConnectionString": "" }
+    },
     "AgeCheck": { "IcuLite": false, "IcuEstimatedAgeThreshold": 20, "IcuMaxAttempts": 3, "Multi24Qr": true },
     "Gpio": { "Boards": [], "MicrowaveUnlockDuration": "00:01:30" },
     "Receipt": { "PrinterInstalled": true, "PrintByDefault": false, "ShopSign": "Boutique test", "AddressLines": [], "Phone": "", "Siret": "" },

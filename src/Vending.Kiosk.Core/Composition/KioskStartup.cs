@@ -81,8 +81,27 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
         var media = services.GetRequiredService<Media.MediaLibrary>();
         media.Start(options.Media.SyncMinutes > 0 ? TimeSpan.FromMinutes(options.Media.SyncMinutes) : Timeout.InfiniteTimeSpan);
 
+        var accounts = services.GetService<Application.Accounts.CustomerAccounts>();
+        if (accounts is not null)
+        {
+            if (services.GetService<Application.Accounts.ICustomerDirectory>() is null)
+            {
+                LogStartupWarning("customer accounts on but no SMOCLI connection string: only accounts already on this kiosk can log in");
+                warnings.Add("Comptes clients activés mais la base SMOCLI n'est pas configurée (Kiosk:Accounts:Smocli:ConnectionString) : "
+                    + "seuls les comptes déjà connus de ce kiosque pourront se connecter.");
+            }
+            accounts.Start(TimeSpan.FromMinutes(Math.Max(1, options.Accounts.SyncMinutes)));
+        }
+        var scanner = services.GetService<Hardware.Abstractions.Scanning.ICodeScanner>();
+        if (scanner is Hardware.Abstractions.Scanning.LineCodeScanner serialScanner)
+            serialScanner.Failed += (_, ex) => LogScannerFailed(options.QrScanner.Port ?? "", ex.Message);
+        if (scanner is not null) await scanner.StartAsync(cancellationToken).ConfigureAwait(false);
+
         var context = new KioskContext(options, catalog, inventory, clock, journal, card, cash)
         {
+            Accounts = accounts,
+            AccountSales = accounts is null || !options.Payment.Account ? null : new AccountSaleProcessor(orchestrator),
+            Scanner = scanner,
             Machines = machines,
             Media = media,
             LoadCatalog = services.GetRequiredService<CatalogStore>().LoadAsync,
@@ -162,6 +181,9 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Start-up: {Problem}")]
     private partial void LogStartupWarning(string problem);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "QR code reader on {Port}: {Reason} (retrying)")]
+    private partial void LogScannerFailed(string port, string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} unfinished sale(s) closed at start-up")]
     private partial void LogRecovered(int count);
