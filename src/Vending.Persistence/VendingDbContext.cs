@@ -23,6 +23,8 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
     public DbSet<TemperatureReadingEntity> TemperatureReadings => Set<TemperatureReadingEntity>();
     public DbSet<MediaServerEntity> MediaServer => Set<MediaServerEntity>();
     public DbSet<HomeVideoEntity> HomeVideos => Set<HomeVideoEntity>();
+    public DbSet<CustomerEntity> Customers => Set<CustomerEntity>();
+    public DbSet<CustomerMovementEntity> CustomerMovements => Set<CustomerMovementEntity>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -163,6 +165,24 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.SaleId);
             e.HasMany(x => x.Units).WithOne().HasForeignKey(u => u.SaleId);
             e.HasMany(x => x.Attempts).WithOne().HasForeignKey(a => a.SaleId);
+        });
+        b.Entity<CustomerEntity>(e =>
+        {
+            e.ToTable("Customers");
+            e.Property(x => x.CardNumber).HasMaxLength(50);
+            e.HasIndex(x => x.CardNumber).IsUnique();
+            e.HasIndex(x => x.RemoteId);
+            e.Property(x => x.PinHash).HasMaxLength(64);
+            e.Property(x => x.FirstName).HasMaxLength(100);
+            e.Property(x => x.LastName).HasMaxLength(100);
+            e.Property(x => x.Email).HasMaxLength(200);
+        });
+        b.Entity<CustomerMovementEntity>(e =>
+        {
+            e.ToTable("CustomerMovements");
+            e.Property(x => x.Reason).HasMaxLength(200);
+            e.HasIndex(x => x.CustomerId);
+            e.HasOne<CustomerEntity>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<SaleLineEntity>(e =>
         {

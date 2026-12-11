@@ -55,6 +55,10 @@ public sealed class SaleEntity
     public decimal Charged { get; set; }
     public decimal Refunded { get; set; }
     public int? CustomerId { get; set; }
+    /// <summary>Part of the total the customer chose to pay with their balance (the rest by card / cash).</summary>
+    public decimal BalancePart { get; set; }
+    /// <summary>What was actually taken from the balance once dispensing was over.</summary>
+    public decimal BalanceCharged { get; set; }
     public string? AuthorizationReference { get; set; }
     public decimal AuthorizedAmount { get; set; }
     public string? TransactionId { get; set; }

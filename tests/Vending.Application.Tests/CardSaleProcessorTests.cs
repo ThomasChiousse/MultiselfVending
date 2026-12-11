@@ -129,4 +129,19 @@ public class CardSaleProcessorTests
         Assert.Equal(CardSaleStatus.CaptureFailed, result.Status);
         Assert.True(result.Dispense!.IsComplete);
     }
+
+    [Fact]
+    public async Task Balance_part_is_left_off_the_card_and_refunds_come_off_the_card_first()
+    {
+        var terminal = new FakeTerminal();
+        var result = await new CardSaleProcessor(terminal, new DispenseOrchestrator(new Machine(A(12))))
+            .RunAsync(CartOf((P(1, 2.50m), 1), (P(2, 1.20m), 1)),
+                new Inventory([new ChannelStock(A(11), [new(1, 5, null)]), new ChannelStock(A(12), [new(2, 5, null)])]),
+                _ => new(false), Today, customer: new SaleCustomer(7, 3.00m));
+
+        Assert.Equal("auth 0.70", terminal.Calls[0]);
+        Assert.Equal(0m, result.Charged);          // 1.20 not delivered: the card's 0.70 is released
+        Assert.Equal(2.50m, result.BalanceCharged); // the balance pays the delivered 2.50 only
+        Assert.NotNull(result.SaleId);
+    }
 }

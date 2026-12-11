@@ -27,7 +27,10 @@ public sealed record CardSaleResult(
     DispenseReport? Dispense,
     CardAuthorization? Authorization,
     CardCompletion? Completion,
-    IReadOnlyDictionary<int, int>? Missing = null);
+    IReadOnlyDictionary<int, int>? Missing = null,
+    /// <summary>Taken from the customer's balance (on top of <see cref="Charged"/> on the card).</summary>
+    decimal BalanceCharged = 0,
+    Guid? SaleId = null);
 
 /// <summary>
 /// Card sale: check availability → pre-authorise the total → dispense → capture only what was delivered
@@ -45,6 +48,7 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         DateOnly today,
         ISaleJournal? journal = null,
         ISaleProgress? progress = null,
+        SaleCustomer? customer = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cart);
@@ -60,13 +64,17 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         journal ??= NullSaleJournal.Instance;
         var saleId = journal.Start(cart, PaymentMethod.Card);
         var total = cart.TotalInclVat;
+        var balancePart = customer?.PartOf(total) ?? 0;
+        if (balancePart >= total) throw new InvalidOperationException("The balance covers everything: use the account sale.");
+        if (customer is not null) journal.Customer(saleId, customer.CustomerId, balancePart);
+        var cardTotal = total - balancePart;
         progress?.Stage(SaleStage.WaitingForPayment);
-        var auth = await terminal.AuthorizeAsync(total, cancellationToken).ConfigureAwait(false);
+        var auth = await terminal.AuthorizeAsync(cardTotal, cancellationToken).ConfigureAwait(false);
         if (!auth.IsApproved)
         {
-            LogNotAuthorized(total, auth.Outcome, auth.Message);
+            LogNotAuthorized(cardTotal, auth.Outcome, auth.Message);
             journal.Abandoned(saleId, $"{auth.Outcome}: {auth.Message}");
-            return new CardSaleResult(CardSaleStatus.PaymentNotAuthorized, 0, 0, 0, null, auth, null);
+            return new CardSaleResult(CardSaleStatus.PaymentNotAuthorized, 0, 0, 0, null, auth, null, SaleId: saleId);
         }
 
         // From here on the customer's money is reserved: dispensing and capture must not be cancelled half-way.
@@ -77,7 +85,8 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
             .ConfigureAwait(false);
 
         var refund = UnitShares.RefundFor(cart.Lines, report.NotDelivered);
-        var charge = total - refund;
+        var balanceCharge = Math.Min(balancePart, total - refund);
+        var charge = total - refund - balanceCharge; // card part: refunds come off the card first
         progress?.Stage(SaleStage.Completing);
         var completion = await terminal.CompleteAsync(auth, charge, CancellationToken.None).ConfigureAwait(false);
         progress?.Stage(SaleStage.Done);
@@ -86,10 +95,10 @@ public sealed partial class CardSaleProcessor(IPaymentTerminal terminal, Dispens
         {
             LogCaptureFailed(charge, completion.Outcome, completion.Message);
             journal.Finished(saleId, SaleStatus.CaptureFailed, 0, refund, completion);
-            return new CardSaleResult(CardSaleStatus.CaptureFailed, total, 0, refund, report, auth, completion);
+            return new CardSaleResult(CardSaleStatus.CaptureFailed, cardTotal, 0, refund, report, auth, completion, null, balanceCharge, saleId);
         }
         journal.Finished(saleId, SaleStatus.Completed, charge, refund, completion);
-        return new CardSaleResult(CardSaleStatus.Completed, total, charge, refund, report, auth, completion);
+        return new CardSaleResult(CardSaleStatus.Completed, cardTotal, charge, refund, report, auth, completion, null, balanceCharge, saleId);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Card pre-authorisation of {Amount} not approved: {Outcome} {Message}")]

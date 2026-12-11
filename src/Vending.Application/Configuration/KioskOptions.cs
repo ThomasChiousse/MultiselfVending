@@ -23,6 +23,40 @@ public sealed class KioskOptions
     public StockOptions Stock { get; init; } = new();
     public MediaOptions Media { get; init; } = new();
     public MonitoringOptions Monitoring { get; init; } = new();
+    public AccountOptions Accounts { get; init; } = new();
+}
+
+/// <summary>
+/// Customer accounts (switched on with <c>Features:CustomerAccounts</c>): login with the QR code of the account,
+/// balance per shop. Accounts are created in the customers' web app and stored in the central database (SMOCLI).
+/// </summary>
+public sealed class AccountOptions
+{
+    /// <summary>How often balances changed here are sent again to SMOCLI when it was unreachable.</summary>
+    public int SyncMinutes { get; init; } = 5;
+
+    /// <summary>Wrong codes allowed before the balance is locked for the rest of the visit.</summary>
+    public int MaxPinAttempts { get; init; } = 3;
+
+    public SmocliOptions Smocli { get; init; } = new();
+}
+
+/// <summary>Central customer database. Credentials belong in appsettings.local.json (never committed).</summary>
+public sealed class SmocliOptions
+{
+    /// <summary>Web API (token + shop id).</summary>
+    public string ApiBaseUrl { get; init; } = "https://www.vs2app.com:1512";
+    public string ApiUser { get; init; } = "";
+    public string ApiPassword { get; init; } = "";
+
+    /// <summary>This kiosk's identifier, sent to the API (api/Info/GetMag?id=…) to get its shop id in SMOCLI.</summary>
+    public string ShopCode { get; init; } = "";
+
+    /// <summary>Shop id in SMOCLI (IDEN_MAGASIN). Empty = asked to the API with <see cref="ShopCode"/>.</summary>
+    public string StoreId { get; init; } = "";
+
+    /// <summary>SQL Server connection string of the SMOCLI database. Empty = no central database (local accounts only).</summary>
+    public string ConnectionString { get; init; } = "";
 }
 
 public sealed class MonitoringOptions
@@ -66,7 +100,8 @@ public sealed class FeatureOptions
     public bool Menus { get; init; } = true;
     public bool Recommendations { get; init; } = true;
     public bool HappyHours { get; init; } = true;
-    public bool CustomerAccounts { get; init; } = true;
+    /// <summary>Customers can log in with their account (QR code) and use their balance. Off unless the shop accepts it.</summary>
+    public bool CustomerAccounts { get; init; }
     public bool Microwave { get; init; }
     public bool Laundry { get; init; }
     public bool HomeVideos { get; init; } = true;

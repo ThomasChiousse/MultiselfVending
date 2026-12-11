@@ -562,3 +562,96 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    ALTER TABLE [Sales] ADD [BalanceCharged] decimal(10,2) NOT NULL DEFAULT 0.0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    ALTER TABLE [Sales] ADD [BalancePart] decimal(10,2) NOT NULL DEFAULT 0.0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    CREATE TABLE [Customers] (
+        [Id] int NOT NULL IDENTITY,
+        [RemoteId] int NULL,
+        [CardNumber] nvarchar(50) NOT NULL,
+        [PinHash] nvarchar(64) NULL,
+        [FirstName] nvarchar(100) NULL,
+        [LastName] nvarchar(100) NULL,
+        [Email] nvarchar(200) NULL,
+        [BirthDate] date NULL,
+        [Balance] decimal(10,2) NOT NULL,
+        [SyncedBalance] decimal(10,2) NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [LastVisitAt] datetimeoffset NULL,
+        CONSTRAINT [PK_Customers] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    CREATE TABLE [CustomerMovements] (
+        [Id] bigint NOT NULL IDENTITY,
+        [CustomerId] int NOT NULL,
+        [At] datetimeoffset NOT NULL,
+        [Amount] decimal(10,2) NOT NULL,
+        [BalanceAfter] decimal(10,2) NOT NULL,
+        [Reason] nvarchar(200) NOT NULL,
+        [SaleId] uniqueidentifier NULL,
+        CONSTRAINT [PK_CustomerMovements] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_CustomerMovements_Customers_CustomerId] FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    CREATE INDEX [IX_CustomerMovements_CustomerId] ON [CustomerMovements] ([CustomerId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Customers_CardNumber] ON [Customers] ([CardNumber]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    CREATE INDEX [IX_Customers_RemoteId] ON [Customers] ([RemoteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211215207_CustomerAccounts'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261211215207_CustomerAccounts', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

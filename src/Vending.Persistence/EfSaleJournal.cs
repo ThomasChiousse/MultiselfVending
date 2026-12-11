@@ -87,6 +87,12 @@ public sealed class EfSaleJournal(IDbContextFactory<VendingDbContext> contexts, 
 
     public IDispenseJournal Dispensing(Guid saleId) => new AttemptJournal(this, saleId);
 
+    public void Customer(Guid saleId, int customerId, decimal balancePart) => UpdateSale(saleId, s =>
+    {
+        s.CustomerId = customerId;
+        s.BalancePart = balancePart;
+    });
+
     public async Task<IReadOnlyList<UnfinishedSale>> GetUnfinishedAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -96,7 +102,8 @@ public sealed class EfSaleJournal(IDbContextFactory<VendingDbContext> contexts, 
         return sales.OrderBy(s => s.StartedAt).Select(s => new UnfinishedSale(
             s.Id, (SaleStatus)s.Status, (PaymentMethod)s.PaymentMethod, s.Total, s.AuthorizationReference, s.AuthorizedAmount,
             s.Units.Select(u => (u.ProductId, u.Amount)).ToList(),
-            s.Attempts.Select(a => new RecordedAttempt(a.ProductId, a.LeftChannelAt is not null, (DispenseOutcome?)a.Outcome)).ToList()))
+            s.Attempts.Select(a => new RecordedAttempt(a.ProductId, a.LeftChannelAt is not null, (DispenseOutcome?)a.Outcome)).ToList(),
+            s.BalancePart))
             .ToList();
     }
 

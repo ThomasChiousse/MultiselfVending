@@ -15,7 +15,10 @@ public sealed record CashSaleResult(
     decimal Refunded,
     CashPayout Payout,
     DispenseReport? Dispense,
-    IReadOnlyDictionary<int, int>? Missing = null)
+    IReadOnlyDictionary<int, int>? Missing = null,
+    /// <summary>Taken from the customer's balance (on top of <see cref="Charged"/> in cash).</summary>
+    decimal BalanceCharged = 0,
+    Guid? SaleId = null)
 {
     /// <summary>What the tubes could not give back: credited to the customer's account or refunded from the backoffice.</summary>
     public decimal Owed => Payout.Owed;
@@ -62,7 +65,8 @@ public sealed class CashSaleProcessor(ICoinChanger changer, DispenseOrchestrator
         DateOnly today,
         out CashSaleResult? notAvailable,
         ISaleJournal? journal = null,
-        ISaleProgress? progress = null)
+        ISaleProgress? progress = null,
+        SaleCustomer? customer = null)
     {
         ArgumentNullException.ThrowIfNull(cart);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -81,7 +85,11 @@ public sealed class CashSaleProcessor(ICoinChanger changer, DispenseOrchestrator
         journal ??= NullSaleJournal.Instance;
         var saleId = journal.Start(cart, PaymentMethod.Cash);
         var total = cart.TotalInclVat;
-        var session = new CashPaymentSession(changer, total);
+        var balancePart = customer?.PartOf(total) ?? 0;
+        if (balancePart >= total) throw new InvalidOperationException("The balance covers everything: use the account sale.");
+        if (customer is not null) journal.Customer(saleId, customer.CustomerId, balancePart);
+        var cashTotal = total - balancePart;
+        var session = new CashPaymentSession(changer, cashTotal);
         var cancelRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         progress?.Stage(SaleStage.WaitingForPayment);
@@ -96,7 +104,7 @@ public sealed class CashSaleProcessor(ICoinChanger changer, DispenseOrchestrator
                 var refundAll = await session.CancelAsync(CancellationToken.None).ConfigureAwait(false);
                 journal.Abandoned(saleId, refundAll.Owed > 0 ? $"Cancelled; {refundAll.Owed:0.00} owed to customer" : "Cancelled by customer");
                 session.Dispose();
-                return new CashSaleResult(CashSaleStatus.Cancelled, 0, 0, refundAll, null);
+                return new CashSaleResult(CashSaleStatus.Cancelled, 0, 0, refundAll, null, SaleId: saleId);
             }
 
             journal.Authorized(saleId, new CardAuthorization(PaymentOutcome.Approved, session.Inserted, "CASH"));
@@ -106,11 +114,14 @@ public sealed class CashSaleProcessor(ICoinChanger changer, DispenseOrchestrator
 
             progress?.Stage(SaleStage.Completing);
             var refund = UnitShares.RefundFor(cart.Lines, report.NotDelivered);
-            var payout = await session.SettleAsync(refund, CancellationToken.None).ConfigureAwait(false);
-            journal.Finished(saleId, SaleStatus.Completed, total - refund, refund, null);
+            // Refunds come back in cash first; the balance pays at most what was delivered.
+            var cashRefund = Math.Min(refund, cashTotal);
+            var balanceCharge = balancePart - (refund - cashRefund);
+            var payout = await session.SettleAsync(cashRefund, CancellationToken.None).ConfigureAwait(false);
+            journal.Finished(saleId, SaleStatus.Completed, cashTotal - cashRefund, refund, null);
             progress?.Stage(SaleStage.Done);
             session.Dispose();
-            return new CashSaleResult(CashSaleStatus.Completed, total - refund, refund, payout, report);
+            return new CashSaleResult(CashSaleStatus.Completed, cashTotal - cashRefund, refund, payout, report, null, balanceCharge, saleId);
         }
     }
 }

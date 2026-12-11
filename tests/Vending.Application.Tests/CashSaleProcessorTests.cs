@@ -95,4 +95,29 @@ public class CashSaleProcessorTests
         Assert.Equal(CashSaleStatus.NotAvailable, notAvailable!.Status);
         Assert.False(changer.Accepting);
     }
+
+    [Fact]
+    public async Task Balance_part_lowers_the_cash_due_and_refunds_go_back_in_cash_first()
+    {
+        var (processor, changer, cart, inventory) = Setup(); // 1.50 delivered + 0.80 jammed
+        var sale = processor.Start(cart, inventory, _ => new(false), Today, out _, customer: new SaleCustomer(7, 2.00m))!;
+        Assert.Equal(0.30m, sale.Session.AmountDue);
+        changer.Insert(0.50m);
+
+        var result = await sale.Result;
+        Assert.Equal(0m, result.Charged);
+        Assert.Equal(1.50m, result.BalanceCharged);
+        Assert.Equal([0.50m], changer.Paid); // 0.20 overpaid + the 0.30 cash part of the refund
+    }
+
+    [Fact]
+    public async Task Account_sale_charges_the_balance_only_for_what_was_delivered()
+    {
+        var (_, _, cart, inventory) = Setup();
+        var result = await new AccountSaleProcessor(new DispenseOrchestrator(new Machine()))
+            .RunAsync(cart, inventory, _ => new(false), Today, new SaleCustomer(7, 10m));
+        Assert.Equal(AccountSaleStatus.Completed, result.Status);
+        Assert.Equal(1.50m, result.Charged);
+        Assert.Equal(0.80m, result.Refunded);
+    }
 }

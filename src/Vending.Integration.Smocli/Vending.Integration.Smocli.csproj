@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Vending.Application\Vending.Application.csproj" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.7" />
+    <!-- Same patched version as EF Core brings to the other projects (SqlClient alone pulls a vulnerable 9.0.x). -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vending.Integration.Smocli.Tests" />
+  </ItemGroup>
+</Project>
