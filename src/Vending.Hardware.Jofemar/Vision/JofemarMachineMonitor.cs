@@ -33,8 +33,26 @@ public sealed class JofemarMachineMonitor : IMachineMonitor
     }
 
     /// <summary>Op. 106 "machine,+04.0,1"; the JSD answers with op. 208, which updates <see cref="Machines"/>.</summary>
-    public Task SetTemperatureAsync(int machine, decimal setpoint, bool coolUnitOn, CancellationToken cancellationToken = default) =>
-        _client.SetTemperatureAsync(machine, TemperatureLimits.Clamp(setpoint), coolUnitOn);
+    /// <remarks>
+    /// Sent a second time, 2 s later, if the JSD did not acknowledge it (it can be briefly deaf, e.g. right
+    /// after a dispense): harmless, the command only sets a value.
+    /// </remarks>
+    public async Task SetTemperatureAsync(int machine, decimal setpoint, bool coolUnitOn, CancellationToken cancellationToken = default)
+    {
+        var celsius = TemperatureLimits.Clamp(setpoint);
+        try
+        {
+            await _client.SetTemperatureAsync(machine, celsius, coolUnitOn).ConfigureAwait(false);
+        }
+        catch (JConnect.JConnectNotAcknowledgedException)
+        {
+            await Task.Delay(RetryDelay, cancellationToken).ConfigureAwait(false);
+            await _client.SetTemperatureAsync(machine, celsius, coolUnitOn).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Wait before the second attempt of a command the JSD did not acknowledge.</summary>
+    public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(2);
 
     private void OnEvent(object? sender, VisionEvent e)
     {

@@ -101,4 +101,15 @@ public sealed class LinkTests : IAsyncLifetime
         Assert.Equal(FrameCode.Nack, reply.Code);
         Assert.Equal(0x10, reply.Id);
     }
+
+    [Fact]
+    public async Task A_temperature_command_the_jsd_did_not_acknowledge_is_sent_once_more()
+    {
+        var monitor = new Vision.JofemarMachineMonitor(new Vision.VisionClient(_link), [0]) { RetryDelay = TimeSpan.FromMilliseconds(50) };
+        var send = monitor.SetTemperatureAsync(0, 4m, coolUnitOn: true);
+        for (var i = 0; i < 3; i++) await _jsd.NextFrameFromLinkAsync(); // first command: never acknowledged
+        var again = await _jsd.NextFrameFromLinkAsync(TimeSpan.FromSeconds(2));
+        _jsd.JsdSends(JConnectFrame.Ack(again.Id));
+        await send.WaitAsync(TimeSpan.FromSeconds(1));
+    }
 }

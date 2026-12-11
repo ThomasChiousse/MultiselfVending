@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Vending.Kiosk.Core.Composition;
 using Vending.Kiosk.Core.Infrastructure;
 using Vending.Kiosk.Core.Localization;
@@ -29,6 +30,17 @@ public partial class App : System.Windows.Application
         // CB.dll (Ingenico) reads its licence "bleutec.txt" relative to the current directory:
         // it must be the exe folder, whatever shortcut or scheduled task started the kiosk.
         Environment.CurrentDirectory = AppContext.BaseDirectory;
+        // Last safety net: an error nobody caught is logged and the kiosk keeps running instead of closing.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            LogUnexpected("Unhandled error on the UI thread (kiosk kept running)", args.Exception);
+            args.Handled = true;
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogUnexpected("Unobserved background task error", args.Exception);
+            args.SetObserved();
+        };
         var simulator = e.Args.Contains("--simulator", StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -83,6 +95,18 @@ public partial class App : System.Windows.Application
             MessageBox.Show(ex.ToString(), "Démarrage impossible", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    private void LogUnexpected(string what, Exception ex)
+    {
+        var logger = _host?.Services.GetService<ILoggerFactory>()?.CreateLogger("Kiosk");
+        if (logger is not null)
+        {
+            logger.Log(Microsoft.Extensions.Logging.LogLevel.Error, 0, what, ex, (m, _) => m);
+            return;
+        }
+        using var fallback = new MonthlyFileLoggerProvider(Path.Combine(AppContext.BaseDirectory, "logs"));
+        fallback.CreateLogger("Kiosk").Log(Microsoft.Extensions.Logging.LogLevel.Error, 0, what, ex, (m, _) => m);
     }
 
     protected override async void OnExit(ExitEventArgs e)

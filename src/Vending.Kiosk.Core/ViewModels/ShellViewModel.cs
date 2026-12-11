@@ -63,6 +63,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void SetLanguage(string culture) => L.SetCulture(culture);
 
+    /// <summary>Keyboard shortcut (Ctrl+Shift+M): the manager screen on the first machine, from the home screen only.</summary>
+    [RelayCommand]
+    private void OpenManagerShortcut()
+    {
+        if (IsHome) OpenManager(Context.Options.Jsd.MachinesOrDefault[0].Number);
+    }
+
     /// <summary>The view calls this on every touch.</summary>
     public void Touch() => _lastActivity = Context.Clock.GetUtcNow();
 

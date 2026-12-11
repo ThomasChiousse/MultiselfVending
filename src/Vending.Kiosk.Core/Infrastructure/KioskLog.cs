@@ -51,6 +51,9 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Manager screen closed after {Seconds} s without a touch")]
     public static partial void ManagerTimedOut(this ILogger logger, int seconds);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Manager: {Command} on machine {Machine} failed: {Reason}")]
+    public static partial void HardwareCommandFailed(this ILogger logger, string command, int machine, string reason);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Manager: machine {Machine} setpoint {Setpoint} °C, cooling {Cooling}")]
     public static partial void TemperatureSet(this ILogger logger, int machine, decimal setpoint, string cooling);
 

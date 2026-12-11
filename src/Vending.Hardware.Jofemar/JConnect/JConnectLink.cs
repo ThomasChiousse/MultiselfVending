@@ -40,6 +40,7 @@ public sealed partial class JConnectLink : IAsyncDisposable
     private byte _nextId = 1;
     private int _lastReceivedId = -1;
     private PendingFrame? _pending;
+    private long _lastByteTimestamp; // Stopwatch timestamp of the last byte from the JSD, 0 = none yet
 
     public JConnectLink(IByteTransport transport, JConnectLinkOptions? options = null, ILogger<JConnectLink>? logger = null)
     {
@@ -87,7 +88,10 @@ public sealed partial class JConnectLink : IAsyncDisposable
                 }
                 else
                 {
-                    LogAckTimeout(id, attempt);
+                    var last = Volatile.Read(ref _lastByteTimestamp);
+                    var silence = last == 0 ? "never" : $"{System.Diagnostics.Stopwatch.GetElapsedTime(last).TotalSeconds:0.0} s ago";
+                    var readLoop = _readLoop is { IsCompleted: false } ? "running" : "STOPPED";
+                    LogAckTimeout(id, attempt, message, Convert.ToHexString(bytes), silence, readLoop);
                 }
             }
             throw new JConnectNotAcknowledgedException(message, _options.MaxAttempts);
@@ -109,6 +113,7 @@ public sealed partial class JConnectLink : IAsyncDisposable
             {
                 var read = await _transport.ReadAsync(buffer, ct).ConfigureAwait(false);
                 if (read == 0) break;
+                Volatile.Write(ref _lastByteTimestamp, System.Diagnostics.Stopwatch.GetTimestamp());
                 foreach (var result in _decoder.Feed(buffer.AsSpan(0, read)))
                     await HandleAsync(result, ct).ConfigureAwait(false);
             }
@@ -193,8 +198,9 @@ public sealed partial class JConnectLink : IAsyncDisposable
     [LoggerMessage(Level = LogLevel.Warning, Message = "JSD NACKed frame {Id} (attempt {Attempt})")]
     private partial void LogNack(byte id, int attempt);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "No ACK from JSD for frame {Id} (attempt {Attempt})")]
-    private partial void LogAckTimeout(byte id, int attempt);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No ACK from JSD for frame {Id} (attempt {Attempt}): {Message}, bytes {Hex}; " +
+        "last byte from JSD {Silence}, read loop {ReadLoop}")]
+    private partial void LogAckTimeout(byte id, int attempt, AppMessage message, string hex, string silence, string readLoop);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Corrupt frame from JSD ({Reason}, id {Id})")]
     private partial void LogCorrupt(string reason, byte? id);

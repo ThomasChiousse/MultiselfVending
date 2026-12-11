@@ -206,6 +206,36 @@ public class ManagerTests
     }
 
     [Fact]
+    public async Task A_machine_that_does_not_answer_the_cooling_command_shows_a_message_instead_of_crashing()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.OpenManager(0);
+        var manager = (ManagerViewModel)k.Shell.Current;
+        k.Sim.Machines!.CommandFailure = new TimeoutException("no ACK");
+
+        await manager.ToggleCoolingCommand.ExecuteAsync(null);
+        Assert.Equal("La machine ne répond pas, réessayez dans quelques secondes.", manager.StatusText);
+        Assert.Equal("Couper le froid", manager.CoolingText); // unchanged: the machine never confirmed
+
+        k.Sim.Machines.CommandFailure = null;
+        await manager.ToggleCoolingCommand.ExecuteAsync(null);
+        Assert.False(k.Sim.Machines.Machines[0].CoolUnitOn);
+    }
+
+    [Fact]
+    public async Task Ctrl_shift_M_opens_the_manager_from_the_home_screen_only()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.StartOrder();
+        k.Shell.OpenManagerShortcutCommand.Execute(null);
+        Assert.IsNotType<ManagerViewModel>(k.Shell.Current); // never in the middle of an order
+
+        k.Shell.GoHome();
+        k.Shell.OpenManagerShortcutCommand.Execute(null);
+        Assert.IsType<ManagerViewModel>(k.Shell.Current);
+    }
+
+    [Fact]
     public async Task Adding_units_that_expire_sooner_behind_asks_for_confirmation()
     {
         await using var k = await Kiosk.StartAsync();

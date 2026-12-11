@@ -189,7 +189,18 @@ public sealed partial class ManagerViewModel : ScreenViewModel, IRefreshable
             StatusText = L["Manager.CloseDoorForTemperature"];
             return;
         }
-        await _monitor.SetTemperatureAsync(SelectedMachine, Setpoint, coolUnitOn).ConfigureAwait(true);
+        try
+        {
+            await _monitor.SetTemperatureAsync(SelectedMachine, Setpoint, coolUnitOn).ConfigureAwait(true);
+        }
+#pragma warning disable CA1031 // the machine not answering must show on screen, never close the kiosk
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            StatusText = L["Manager.MachineNotAnswering"];
+            _shell.Context.Log?.HardwareCommandFailed("temperature", SelectedMachine, ex.Message);
+            return;
+        }
         _editingSetpoint = false;
         CoolUnitOn = coolUnitOn;
         StatusText = coolUnitOn ? L.Format("Manager.SetpointSent", SetpointText) : L["Manager.CoolingStopped"];

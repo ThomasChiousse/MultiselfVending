@@ -38,8 +38,12 @@ public sealed class SimulatedMachines : IMachineMonitor
         return Task.CompletedTask;
     }
 
+    /// <summary>Tests: commands fail with this, as a JSD that does not answer would.</summary>
+    public Exception? CommandFailure { get; set; }
+
     public Task SetTemperatureAsync(int machine, decimal setpoint, bool coolUnitOn, CancellationToken cancellationToken = default)
     {
+        if (CommandFailure is { } failure) return Task.FromException(failure);
         var clamped = TemperatureLimits.Clamp(setpoint);
         Change(machine, s => s with { Setpoint = clamped, CoolUnitOn = coolUnitOn, Temperature = coolUnitOn ? clamped + 0.5m : 12m });
         Save();

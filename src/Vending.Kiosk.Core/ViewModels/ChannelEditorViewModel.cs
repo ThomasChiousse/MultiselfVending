@@ -184,6 +184,13 @@ public sealed partial class ChannelEditorViewModel : ScreenViewModel
             var result = await Admin.DispenseOneAsync(Address).ConfigureAwait(true);
             StatusText = result.Outcome == DispenseOutcome.Delivered ? L["Editor.Dispensed"] : L.Format("Editor.NotDispensed", result.Detail);
         }
+#pragma warning disable CA1031 // shown on screen, never closes the kiosk
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            StatusText = L["Manager.MachineNotAnswering"];
+            _shell.Context.Log?.HardwareCommandFailed("test dispense", Address.Machine, ex.Message);
+        }
         finally
         {
             IsBusy = false;
@@ -205,6 +212,13 @@ public sealed partial class ChannelEditorViewModel : ScreenViewModel
         {
             await change().ConfigureAwait(true);
             StatusText = null;
+        }
+#pragma warning disable CA1031 // shown on screen, never closes the kiosk
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            StatusText = L["Manager.MachineNotAnswering"];
+            _shell.Context.Log?.HardwareCommandFailed("channel change", Address.Machine, ex.Message);
         }
         finally
         {

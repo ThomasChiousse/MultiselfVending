@@ -2,6 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Multiself" Background="Black">
+  <Window.InputBindings>
+    <!-- Manager screen from the home screen (M for manager), for testing without opening a door. -->
+    <KeyBinding Modifiers="Ctrl+Shift" Key="M" Command="{Binding OpenManagerShortcutCommand}" />
+  </Window.InputBindings>
   <!-- Laid out for the 1080×1920 kiosk screen and scaled to the window. -->
   <Viewbox Stretch="Uniform">
     <Grid Width="1080" Height="1920" Background="{StaticResource C3}"
