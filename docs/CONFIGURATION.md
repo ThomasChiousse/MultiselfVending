@@ -68,6 +68,7 @@ balance is used; after `Accounts.MaxPinAttempts` wrong codes the balance is lock
 
 - **First login on a kiosk**: the account is read from SMOCLI (`CLIENT`, balance of this shop in `CREDIT`) and kept
   in the kiosk database (`Customers`). Next logins work even when SMOCLI is unreachable.
+  Only verified accounts (`CLIENT.VERIFIER` = 1 / true / O) can log in; the others get "compte pas encore vérifié".
 - **Balance**: per shop, the kiosk database is the reference. Every change (sale with the balance, change the coin
   changer could not give) is written to `CustomerMovements` and copied right away to `CREDIT.MONTANT` in SMOCLI;
   if SMOCLI is unreachable, it is sent again every `Accounts.SyncMinutes`.

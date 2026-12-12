@@ -115,4 +115,14 @@ public sealed class CustomerStoreTests : IDisposable
         Assert.Equal(7m, directory.Balances[77]);
         Assert.Empty(await _store.UnsyncedBalancesAsync());
     }
+
+    [Fact]
+    public async Task An_account_not_verified_in_the_web_app_cannot_log_in_and_is_not_downloaded()
+    {
+        var directory = new Directory();
+        directory.Accounts["ABC123"] = Remote() with { Verified = false };
+        using var accounts = new CustomerAccounts(_store, directory);
+        Assert.Equal(LoginStatus.NotVerified, (await accounts.LoginAsync("ABC123")).Status);
+        Assert.Null(await _store.FindByCardAsync("ABC123"));
+    }
 }

@@ -19,7 +19,9 @@ public sealed record RemoteCustomer(
     string? Email,
     DateOnly? BirthDate,
     /// <summary>Balance for this shop in SMOCLI (used only when the account comes down for the first time).</summary>
-    decimal Balance);
+    decimal Balance,
+    /// <summary>Account checked in the web app (age verification). Unchecked accounts cannot log in.</summary>
+    bool Verified = true);
 
 /// <summary>A balance that changed here and is not yet mirrored to the central database.</summary>
 public sealed record UnsyncedBalance(int CustomerId, int RemoteId, decimal Balance);
@@ -67,6 +69,8 @@ public enum LoginStatus
     UnknownCard,
     /// <summary>Not known here and the central database could not be reached: try again later.</summary>
     DirectoryUnavailable,
+    /// <summary>The account exists but has not been verified yet in the web app (CLIENT.VERIFIER).</summary>
+    NotVerified,
 }
 
 public sealed record LoginResult(LoginStatus Status, CustomerAccount? Account = null);
@@ -124,6 +128,11 @@ public sealed partial class CustomerAccounts : IDisposable
         {
             LogUnknownCard(card);
             return new LoginResult(LoginStatus.UnknownCard);
+        }
+        if (!remote.Verified)
+        {
+            LogNotVerified(remote.RemoteId);
+            return new LoginResult(LoginStatus.NotVerified);
         }
         var added = await _store.AddAsync(remote with { CardNumber = card }, cancellationToken).ConfigureAwait(false);
         LogLogin(added.Id, added.Balance, "first login, downloaded");
@@ -224,6 +233,9 @@ public sealed partial class CustomerAccounts : IDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Customer #{CustomerId} logged in ({How}), balance {Balance} €")]
     private partial void LogLogin(int customerId, decimal balance, string how);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Customer account {RemoteId} not verified yet: login refused")]
+    private partial void LogNotVerified(int remoteId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "No customer account with card number {Card}")]
     private partial void LogUnknownCard(string card);

@@ -163,4 +163,5 @@ COMMANDER</value></data>
   <data name="Tutorial.Feature2" xml:space="preserve"><value>Un solde utilisable dans ce magasin</value></data>
   <data name="Tutorial.Feature3" xml:space="preserve"><value>La monnaie non rendue est ajoutée à votre solde</value></data>
   <data name="Tutorial.Feature4" xml:space="preserve"><value>Paiement rapide avec votre code</value></data>
+  <data name="Account.NotVerified" xml:space="preserve"><value>Votre compte n'est pas encore vérifié. Finalisez sa validation dans l'application avant de vous connecter.</value></data>
 </root>

@@ -42,7 +42,7 @@ public sealed class SmocliDirectory(SmocliOptions options, SmocliApi? api) : ICu
         await using var cnx = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = cnx.CreateCommand();
         cmd.CommandText = """
-            SELECT TOP 1 C.NUMERO_IDEN, C.NUMEROCARTE, C.CODECARTE, C.NOM, C.PRENOM, C.EMAIL, C.DATENAISSANCE,
+            SELECT TOP 1 C.NUMERO_IDEN, C.NUMEROCARTE, C.CODECARTE, C.NOM, C.PRENOM, C.EMAIL, C.DATENAISSANCE, C.VERIFIER,
                    (SELECT TOP 1 MONTANT FROM CREDIT WHERE NUMERO_IDEN = C.NUMERO_IDEN AND IDEN_MAGASIN = @store) AS MONTANT
             FROM CLIENT C WHERE C.NUMEROCARTE = @card
             """;
@@ -60,7 +60,8 @@ public sealed class SmocliDirectory(SmocliOptions options, SmocliApi? api) : ICu
             Email: Text(reader["EMAIL"]),
             BirthDate: reader["DATENAISSANCE"] is DateTime d ? DateOnly.FromDateTime(d)
                 : DateTime.TryParse(Text(reader["DATENAISSANCE"]), CultureInfo.GetCultureInfo("fr-FR"), DateTimeStyles.None, out var parsed) ? DateOnly.FromDateTime(parsed) : null,
-            Balance: reader["MONTANT"] is DBNull ? 0m : Convert.ToDecimal(reader["MONTANT"], CultureInfo.InvariantCulture));
+            Balance: reader["MONTANT"] is DBNull ? 0m : Convert.ToDecimal(reader["MONTANT"], CultureInfo.InvariantCulture),
+            Verified: IsVerified(reader["VERIFIER"]));
     }
 
     public async Task SetBalanceAsync(int remoteId, decimal balance, CancellationToken cancellationToken = default)
@@ -94,6 +95,15 @@ public sealed class SmocliDirectory(SmocliOptions options, SmocliApi? api) : ICu
             throw;
         }
     }
+
+    /// <summary>VERIFIER as bit, number or text: 1 / true / O(ui) / Y(es) = verified; empty or anything else = not.</summary>
+    internal static bool IsVerified(object value) => value switch
+    {
+        DBNull or null => false,
+        bool b => b,
+        byte or short or int or long or decimal => Convert.ToDecimal(value, CultureInfo.InvariantCulture) != 0,
+        _ => Text(value)?.ToUpperInvariant() is "1" or "TRUE" or "O" or "OUI" or "Y" or "YES" or "V",
+    };
 
     private static string? Text(object value) => value is DBNull or null ? null : Convert.ToString(value, CultureInfo.InvariantCulture)?.Trim();
 

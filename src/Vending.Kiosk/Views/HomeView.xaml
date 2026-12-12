@@ -22,8 +22,20 @@
     <Image Grid.Row="2" Source="/Assets/Images/main.png" Width="240" Height="242" VerticalAlignment="Top" Margin="0,25,0,0" />
 
     <Border Grid.Row="3" Background="{StaticResource C2}">
-      <TextBlock Text="{Binding ShopName}" FontWeight="ExtraBold" FontSize="30" Foreground="{StaticResource C1}"
-                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding ShopName}" FontWeight="ExtraBold" FontSize="30" Foreground="{StaticResource C1}" HorizontalAlignment="Center">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+              <!-- Room for the account buttons above it. -->
+              <DataTrigger Binding="{Binding AccountsEnabled}" Value="True">
+                <Setter Property="VerticalAlignment" Value="Bottom" />
+                <Setter Property="Margin" Value="0,0,0,18" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
     </Border>
 
     <!-- The whole screen starts an order. -->
@@ -33,12 +45,12 @@
       </Button.Template>
     </Button>
 
-    <!-- Customer accounts (Features:CustomerAccounts): above the "touch the screen" area. A QR code shown to the
+    <!-- Customer accounts (Features:CustomerAccounts): bottom band, above the shop name. A QR code shown to the
          reader logs in straight away, without these buttons. -->
-    <StackPanel Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,0,0,60"
+    <StackPanel Grid.Row="3" VerticalAlignment="Top" HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,22,0,0"
                 Visibility="{Binding AccountsEnabled, Converter={StaticResource BoolToVisible}}">
       <Button Style="{StaticResource WhiteButton}" Content="{Binding L[Home.Login]}" Command="{Binding LoginCommand}" MinWidth="380" MinHeight="100" FontSize="32" />
-      <Button Style="{StaticResource OutlineButton}" BorderBrush="White" Foreground="White" Content="{Binding L[Home.HowToCreateAccount]}"
+      <Button Style="{StaticResource OutlineButton}" Background="White" Content="{Binding L[Home.HowToCreateAccount]}"
               Command="{Binding HowToCreateAccountCommand}" MinWidth="380" MinHeight="100" FontSize="26" />
     </StackPanel>
   </Grid>

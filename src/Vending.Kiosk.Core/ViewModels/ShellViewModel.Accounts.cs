@@ -93,7 +93,12 @@ public sealed partial class ShellViewModel
     {
         if (result.Status != LoginStatus.Success || result.Account is null)
         {
-            var text = result.Status == LoginStatus.UnknownCard ? L["Account.UnknownCard"] : L["Account.Unavailable"];
+            var text = result.Status switch
+            {
+                LoginStatus.UnknownCard => L["Account.UnknownCard"],
+                LoginStatus.NotVerified => L["Account.NotVerified"],
+                _ => L["Account.Unavailable"],
+            };
             if (onFailure is not null) onFailure(text);
             else ShowMessage(text);
             return;

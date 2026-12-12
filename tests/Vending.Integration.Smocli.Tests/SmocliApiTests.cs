@@ -46,4 +46,19 @@ public sealed class SmocliApiTests
         using var directory = new SmocliDirectory(new SmocliOptions { StoreId = "7" }, api: null);
         Assert.Equal(7, await directory.StoreIdAsync());
     }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    [InlineData("O", true)]
+    [InlineData("1", true)]
+    [InlineData("N", false)]
+    [InlineData("", false)]
+    public void Verifier_column_is_read_whatever_its_type(object value, bool verified) =>
+        Assert.Equal(verified, SmocliDirectory.IsVerified(value));
+
+    [Fact]
+    public void Verifier_null_means_not_verified() => Assert.False(SmocliDirectory.IsVerified(DBNull.Value));
 }

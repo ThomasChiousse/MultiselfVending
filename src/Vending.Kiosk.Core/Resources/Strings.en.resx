@@ -163,4 +163,5 @@ ORDER</value></data>
   <data name="Tutorial.Feature2" xml:space="preserve"><value>A balance to spend in this shop</value></data>
   <data name="Tutorial.Feature3" xml:space="preserve"><value>Change that could not be given back goes to your balance</value></data>
   <data name="Tutorial.Feature4" xml:space="preserve"><value>Quick payment with your code</value></data>
+  <data name="Account.NotVerified" xml:space="preserve"><value>Your account has not been verified yet. Complete its validation in the app before logging in.</value></data>
 </root>

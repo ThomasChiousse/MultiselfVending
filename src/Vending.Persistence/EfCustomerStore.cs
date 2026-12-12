@@ -64,8 +64,10 @@ public sealed class EfCustomerStore(IDbContextFactory<VendingDbContext> contexts
         await _balance.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // One SaveChanges writes balance, movement and sale together (atomic on its own). No explicit transaction:
+            // SQL Server's retrying execution strategy refuses user-initiated ones. The semaphore keeps the
+            // read-modify-write of the balance to one at a time in this kiosk.
             await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            await using var tx = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             var c = await db.Customers.SingleAsync(x => x.Id == customerId, cancellationToken).ConfigureAwait(false);
             var applied = Math.Max(delta, -c.Balance); // never below 0
             c.Balance += applied;
@@ -80,7 +82,6 @@ public sealed class EfCustomerStore(IDbContextFactory<VendingDbContext> contexts
                 sale.BalanceCharged += -applied;
             }
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
             return ToAccount(c);
         }
         finally
