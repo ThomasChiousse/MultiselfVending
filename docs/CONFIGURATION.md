@@ -13,9 +13,9 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[Hardware] COM-CE` | `Jsd.Port` | `Simulator` runs without hardware |
 | `[Hardware] NOMBRE-CE` | `Jsd.Machines[]` | one entry per ES-Plus (0–3) |
 | `[Hardware] COM-TPE` | `Payment.IngenicoPort` | |
-| `[Hardware] COM-DOUCHETTE`, `DOUCHETTE-COM` | `QrScanner.Mode` / `QrScanner.Port` | `Serial` (COM / virtual COM), `Simulator` or `None` |
+| `[Hardware] COM-DOUCHETTE`, `DOUCHETTE-COM` | `QrScanner.Mode` / `QrScanner.Port` | `Serial` (COM, keyboard mode if it does not open), `Keyboard`, `Simulator` or `None` |
 | `[Douchettes] Qwerty` | `QrScanner.ScannerIsQwerty` | |
-| `[SPECIAL] TAILLECODEBARRE` | `QrScanner.ExpectedLength` | |
+| `[SPECIAL] TAILLECODEBARRE` | *(none)* | in keyboard mode a code ends with Enter or a short pause |
 | `[Distributeur] NumPoste`, `NomDistri` | `Shop.PaymentModuleId`, `Shop.Name` | |
 | `[DistributionV8] Vitesse`, `Delai` | `Dispensing.DefaultSpeed`, `DefaultPostDispenseTenths` | products can override |
 | `[DistributionV8] NbDistriMax` | `Dispensing.MaxConcurrentDispenses` | |
@@ -98,8 +98,14 @@ Put the credentials in `appsettings.local.json` next to the exe (never committed
 ```
 
 Without `ConnectionString`, only accounts already on this kiosk can log in (a warning is shown at start-up).
-The home screen's "Comment créer un compte" page uses two pictures from the image folder:
-`account/phone.png` and `account/qrcode.png` (the web app's QR code).
+The home screen's "Comment créer un compte" page uses two pictures next to the exe:
+`media/account/phone.png` and `media/account/qrcode.png` (the web app's QR code); put them in the project's
+`src/Vending.Kiosk/media/account/` folder and they are copied at build.
+
+QR code reader (`QrScanner`): with `Mode: "Serial"` the kiosk opens `Port` at start-up; if that fails (or no port
+is set) it uses the reader in keyboard mode instead, without retrying the port (the log says which mode is used).
+`Mode: "Keyboard"` skips the port. In keyboard mode a code ends with Enter (or a short pause), and
+`ScannerIsQwerty` (default true) translates a QWERTY-configured reader typing on an AZERTY Windows.
 
 ## Pictures and home videos (media server / FTP)
 

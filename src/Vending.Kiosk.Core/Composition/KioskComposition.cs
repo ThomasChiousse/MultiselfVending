@@ -191,9 +191,14 @@ public static class KioskComposition
                 simScanner = new SimulatedCodeScanner();
                 services.AddSingleton<ICodeScanner>(simScanner);
             }
-            else if (qr.Mode.Equals("Serial", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(qr.Port))
+            else if (qr.Mode.Equals("Serial", StringComparison.OrdinalIgnoreCase) || qr.Mode.Equals("Keyboard", StringComparison.OrdinalIgnoreCase))
             {
-                services.AddSingleton<ICodeScanner>(_ => new LineCodeScanner(() => new SerialPortTransport(qr.Port, qr.BaudRate)));
+                // Keyboard mode: the WPF window feeds what is typed to this reader. Serial first when a port is set.
+                services.AddSingleton(sp => new KeyboardCodeScanner(qr.ScannerIsQwerty, sp.GetService<TimeProvider>()));
+                var serial = qr.Mode.Equals("Serial", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(qr.Port);
+                services.AddSingleton<ICodeScanner>(sp => new SerialOrKeyboardScanner(
+                    serial ? new LineCodeScanner(() => new SerialPortTransport(qr.Port!, qr.BaudRate), giveUpIfFirstOpenFails: true) : null,
+                    sp.GetRequiredService<KeyboardCodeScanner>()));
             }
         }
 

@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- "Comment créer un compte", laid out like the previous kiosk's account window:
        title and numbered steps with the phone on the right, then what an account gives and the web app's QR code.
-       Pictures: account/phone.png and account/qrcode.png in the image folder. -->
+       Pictures: media/account/phone.png and media/account/qrcode.png next to the exe. -->
   <Grid Background="{StaticResource C1}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -39,7 +39,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
-      <Image Grid.Column="1" Source="{Binding PhoneImage, Converter={StaticResource Media}}" Stretch="Uniform" MaxHeight="700" />
+      <Image Grid.Column="1" Source="{Binding PhoneImage, Converter={StaticResource Media}, ConverterParameter=app}" Stretch="Uniform" MaxHeight="700" />
     </Grid>
 
     <Border Grid.Row="2" Background="{StaticResource C3}" CornerRadius="15" Margin="40,0,40,60" Padding="40">
@@ -65,7 +65,7 @@
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="30,0,0,0">
           <TextBlock Text="{Binding L[Tutorial.ScanMe]}" FontSize="34" FontWeight="Black" Foreground="{StaticResource C1}" HorizontalAlignment="Center" />
-          <Image Source="{Binding QrImage, Converter={StaticResource Media}}" Width="320" Height="320" Stretch="Uniform" Margin="0,16,0,0" />
+          <Image Source="{Binding QrImage, Converter={StaticResource Media}, ConverterParameter=app}" Width="320" Height="320" Stretch="Uniform" Margin="0,16,0,0" />
         </StackPanel>
       </Grid>
     </Border>

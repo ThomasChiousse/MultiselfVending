@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -82,6 +83,12 @@ public partial class App : System.Windows.Application
             if (context.StartupWarnings.Count > 0)
                 MessageBox.Show(window, string.Join(Environment.NewLine + Environment.NewLine, context.StartupWarnings),
                     "Problème de configuration", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+            // QR reader in keyboard mode: everything typed in the kiosk's windows goes to it (it ignores it while a
+            // serial reader is in use). Handled events too, so a focused button cannot swallow the code.
+            if (_host.Services.GetService<Hardware.Abstractions.Scanning.KeyboardCodeScanner>() is { } keyboardReader)
+                EventManager.RegisterClassHandler(typeof(Window), TextCompositionManager.TextInputEvent,
+                    new TextCompositionEventHandler((_, e) => keyboardReader.Feed(e.Text)), true);
 
             var sims = _host.Services.GetRequiredService<SimulatorDevices>();
             if (sims.Any) new SimulatorPanel(sims, context) { Owner = window }.Show();

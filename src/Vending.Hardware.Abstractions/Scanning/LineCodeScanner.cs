@@ -5,13 +5,21 @@ namespace Vending.Hardware.Abstractions.Scanning;
 
 /// <summary>
 /// Reader in serial / virtual COM port mode: each code arrives as text ended by CR and/or LF.
-/// The port is reopened after a few seconds if it fails (reader unplugged, port busy).
+/// The port is reopened after a few seconds if it fails (reader unplugged, port busy). With
+/// <paramref name="giveUpIfFirstOpenFails"/>, a port that cannot be opened at all at start-up is not retried
+/// (<see cref="FirstOpen"/> then gives false).
 /// </summary>
-public sealed class LineCodeScanner(Func<IByteTransport> openTransport, TimeSpan? retryDelay = null) : ICodeScanner
+public sealed class LineCodeScanner(Func<IByteTransport> openTransport, TimeSpan? retryDelay = null, bool giveUpIfFirstOpenFails = false)
+    : ICodeScanner
 {
     private readonly CancellationTokenSource _stop = new();
     private readonly TimeSpan _retryDelay = retryDelay ?? TimeSpan.FromSeconds(5);
+    private readonly TaskCompletionSource<bool> _firstOpen = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task? _loop;
+    private int _disposed;
+
+    /// <summary>True once the port has opened; false if the first attempt failed.</summary>
+    public Task<bool> FirstOpen => _firstOpen.Task;
 
     public event EventHandler<string>? CodeScanned;
 
@@ -35,6 +43,7 @@ public sealed class LineCodeScanner(Func<IByteTransport> openTransport, TimeSpan
             {
                 transport = openTransport();
                 await transport.OpenAsync(_stop.Token).ConfigureAwait(false);
+                _firstOpen.TrySetResult(true);
                 while (!_stop.IsCancellationRequested)
                 {
                     var n = await transport.ReadAsync(buffer, _stop.Token).ConfigureAwait(false);
@@ -60,6 +69,7 @@ public sealed class LineCodeScanner(Func<IByteTransport> openTransport, TimeSpan
 #pragma warning restore CA1031
             {
                 Failed?.Invoke(this, ex);
+                if (_firstOpen.TrySetResult(false) && giveUpIfFirstOpenFails) return;
             }
             finally
             {
@@ -72,6 +82,8 @@ public sealed class LineCodeScanner(Func<IByteTransport> openTransport, TimeSpan
 
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
+        _firstOpen.TrySetResult(false);
         await _stop.CancelAsync().ConfigureAwait(false);
         if (_loop is not null)
         {

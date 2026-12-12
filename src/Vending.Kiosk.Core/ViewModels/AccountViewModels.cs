@@ -148,15 +148,14 @@ public sealed partial class AccountTutorialViewModel : ScreenViewModel
     public AccountTutorialViewModel(ShellViewModel shell) : base(shell.L)
     {
         _shell = shell;
-        PhoneImage = "account/phone.png";
-        QrImage = "account/qrcode.png";
-        shell.FetchMissingImages([PhoneImage, QrImage]);
+        PhoneImage = "media/account/phone.png";
+        QrImage = "media/account/qrcode.png";
     }
 
     public IReadOnlyList<TutorialStep> Steps => [new(1, L["Tutorial.Step1"]), new(2, L["Tutorial.Step2"]), new(3, L["Tutorial.Step3"])];
     public IReadOnlyList<string> Features => [L["Tutorial.Feature1"], L["Tutorial.Feature2"], L["Tutorial.Feature3"], L["Tutorial.Feature4"]];
 
-    /// <summary>Pictures in the image folder (<c>Kiosk:Media:ImageFolder</c>): the phone and the web app's QR code.</summary>
+    /// <summary>Pictures next to the exe (media/account, copied from the project's media folder): the phone and the web app's QR code.</summary>
     public string PhoneImage { get; }
     public string QrImage { get; }
 

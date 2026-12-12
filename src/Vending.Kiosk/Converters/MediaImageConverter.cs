@@ -24,23 +24,24 @@ public sealed class MediaImageConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var isLogo = string.Equals(parameter as string, "logo", StringComparison.OrdinalIgnoreCase);
+        var fromApp = isLogo || string.Equals(parameter as string, "app", StringComparison.OrdinalIgnoreCase);
         ImageSource? image = null;
         if (value is string { Length: > 0 } path)
         {
             // Only found pictures are kept: a missing one may be downloaded from the media server a bit later.
-            var key = (isLogo ? "logo:" : "") + path;
+            var key = (fromApp ? "app:" : "") + path;
             if (!Cache.TryGetValue(key, out image))
             {
-                image = Resolve(path, isLogo);
+                image = Resolve(path, fromApp);
                 if (image is not null) Cache[key] = image;
             }
         }
         return image ?? (isLogo ? LogoPlaceholder.Value : null);
     }
 
-    private static BitmapImage? Resolve(string path, bool isLogo)
+    private static BitmapImage? Resolve(string path, bool fromApp)
     {
-        var full = Path.IsPathRooted(path) ? path : Path.Combine(isLogo ? AppContext.BaseDirectory : ImageFolder, path);
+        var full = Path.IsPathRooted(path) ? path : Path.Combine(fromApp ? AppContext.BaseDirectory : ImageFolder, path);
         return File.Exists(full) ? Load(new Uri(full)) : null;
     }
 

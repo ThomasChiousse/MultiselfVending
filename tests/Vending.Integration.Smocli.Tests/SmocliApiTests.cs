@@ -51,6 +51,7 @@ public sealed class SmocliApiTests
     [InlineData(true, true)]
     [InlineData(false, false)]
     [InlineData(1, true)]
+    [InlineData(2, true)]
     [InlineData(0, false)]
     [InlineData("O", true)]
     [InlineData("1", true)]

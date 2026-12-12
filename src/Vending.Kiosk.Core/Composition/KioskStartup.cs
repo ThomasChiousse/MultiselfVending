@@ -93,9 +93,11 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             accounts.Start(TimeSpan.FromMinutes(Math.Max(1, options.Accounts.SyncMinutes)));
         }
         var scanner = services.GetService<Hardware.Abstractions.Scanning.ICodeScanner>();
-        if (scanner is Hardware.Abstractions.Scanning.LineCodeScanner serialScanner)
+        if (scanner is Hardware.Abstractions.Scanning.SerialOrKeyboardScanner serialScanner)
             serialScanner.Failed += (_, ex) => LogScannerFailed(options.QrScanner.Port ?? "", ex.Message);
         if (scanner is not null) await scanner.StartAsync(cancellationToken).ConfigureAwait(false);
+        if (scanner is Hardware.Abstractions.Scanning.SerialOrKeyboardScanner started)
+            LogScannerMode(started.ActiveMode, options.QrScanner.Port ?? "-");
 
         var context = new KioskContext(options, catalog, inventory, clock, journal, card, cash)
         {
@@ -182,8 +184,11 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
     [LoggerMessage(Level = LogLevel.Error, Message = "Start-up: {Problem}")]
     private partial void LogStartupWarning(string problem);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "QR code reader on {Port}: {Reason} (retrying)")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "QR code reader on {Port}: {Reason}")]
     private partial void LogScannerFailed(string port, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "QR code reader: {Mode} mode (serial port {Port})")]
+    private partial void LogScannerMode(string mode, string port);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} unfinished sale(s) closed at start-up")]
     private partial void LogRecovered(int count);

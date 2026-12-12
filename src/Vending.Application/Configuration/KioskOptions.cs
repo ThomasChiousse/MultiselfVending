@@ -177,15 +177,16 @@ public sealed class PaymentOptions
 public sealed class QrScannerOptions
 {
     /// <summary>
-    /// "Serial": reader on a COM / virtual COM port (<see cref="Port"/>), each code ended by CR or LF.
-    /// "Simulator": codes typed in the developer panel. "None" (default): no reader, the code is typed on screen.
+    /// "Serial": reader on a COM / virtual COM port (<see cref="Port"/>), each code ended by CR or LF; if the port
+    /// cannot be opened at start-up (or no port is set), the reader is used in keyboard mode instead.
+    /// "Keyboard": reader typing like a keyboard. "Simulator": codes typed in the developer panel.
+    /// "None" (default): no reader, the code is typed on screen.
     /// </summary>
     public string Mode { get; init; } = "None";
     public string? Port { get; init; }
     public int BaudRate { get; init; } = 9600;
-    /// <summary>Keyboard-wedge readers (not supported yet): QWERTY readers on an AZERTY Windows type wrong characters.</summary>
+    /// <summary>Keyboard mode: the reader is set to QWERTY and Windows to AZERTY, so its characters are translated back.</summary>
     public bool ScannerIsQwerty { get; init; } = true;
-    public int ExpectedLength { get; init; } = 14;
 }
 
 public sealed class AgeCheckOptions
