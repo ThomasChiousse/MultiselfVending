@@ -40,6 +40,8 @@ public partial class MainWindow : Window
     private void OnAnyButtonClick(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is not FrameworkElement { Tag: "AddToCart" } button || !button.IsEnabled) return;
+        // A restricted product without proof of age opens the age popup instead of going to the cart.
+        if (button.DataContext is ProductTileViewModel tile && !_shell.CanBuy(tile.Product)) return;
         CartAnimator.FlyToCart(FindCard(button) ?? button);
     }
 

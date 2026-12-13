@@ -164,4 +164,17 @@ COMMANDER</value></data>
   <data name="Tutorial.Feature3" xml:space="preserve"><value>La monnaie non rendue est ajoutée à votre solde</value></data>
   <data name="Tutorial.Feature4" xml:space="preserve"><value>Paiement rapide avec votre code</value></data>
   <data name="Account.NotVerified" xml:space="preserve"><value>Votre compte n'est pas encore vérifié. Finalisez sa validation dans l'application avant de vous connecter.</value></data>
+  <data name="Age.Title" xml:space="preserve"><value>Produit réservé aux plus de {0} ans</value></data>
+  <data name="Age.HintScanOrLogin" xml:space="preserve"><value>Pour l'ajouter à votre panier, laissez la caméra estimer votre âge, ou connectez-vous à votre compte client en scannant votre QR code.</value></data>
+  <data name="Age.HintScan" xml:space="preserve"><value>Pour l'ajouter à votre panier, laissez la caméra estimer votre âge.</value></data>
+  <data name="Age.HintLogin" xml:space="preserve"><value>Pour l'ajouter à votre panier, connectez-vous à votre compte client en scannant votre QR code.</value></data>
+  <data name="Age.HintNone" xml:space="preserve"><value>Ce produit ne peut pas être vendu sur ce kiosque pour le moment.</value></data>
+  <data name="Age.Scan" xml:space="preserve"><value>Je détecte mon âge</value></data>
+  <data name="Age.Scanning" xml:space="preserve"><value>Regardez la caméra…</value></data>
+  <data name="Age.Login" xml:space="preserve"><value>Me connecter</value></data>
+  <data name="Age.HowToCreateAccount" xml:space="preserve"><value>Comment créer un compte</value></data>
+  <data name="Age.AskTheManager" xml:space="preserve"><value>Pas encore de compte ? Demandez au gérant du magasin de vous en créer un.</value></data>
+  <data name="Age.Back" xml:space="preserve"><value>Revenir aux produits</value></data>
+  <data name="Age.NoFace" xml:space="preserve"><value>Aucun visage détecté. Placez-vous face à la caméra, sans rien sur le visage, puis réessayez.</value></data>
+  <data name="Age.NotConfirmed" xml:space="preserve"><value>Votre âge n'a pas pu être confirmé. Connectez-vous à votre compte client pour acheter ce produit.</value></data>
 </root>

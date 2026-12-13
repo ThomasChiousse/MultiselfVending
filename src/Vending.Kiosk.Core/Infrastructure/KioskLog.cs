@@ -87,6 +87,12 @@ public static partial class KioskLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Manager: test dispense on {Channel} ({Product}): {Outcome} ({Detail})")]
     public static partial void TestDispense(this ILogger logger, ChannelAddress channel, string product, Vending.Hardware.Abstractions.Dispensing.DispenseOutcome outcome, string detail);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Age check asked for product #{ProductId} ({MinimumAge}+)")]
+    public static partial void AgeCheckAsked(this ILogger logger, int productId, int minimumAge);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Age camera ({How}): estimated age {Age}")]
+    public static partial void AgeEstimated(this ILogger logger, string how, int? age);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Customer #{CustomerId} logged in, balance {Balance} €")]
     public static partial void CustomerLoggedIn(this ILogger logger, int customerId, decimal balance);
 

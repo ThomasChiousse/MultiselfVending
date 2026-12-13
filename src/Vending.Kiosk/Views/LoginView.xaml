@@ -72,6 +72,10 @@
 
     <Button Grid.Row="3" Style="{StaticResource OutlineButton}" BorderBrush="White" Foreground="White"
             Content="{Binding L[Home.HowToCreateAccount]}" Command="{Binding HowToCreateAccountCommand}"
-            HorizontalAlignment="Center" Margin="0,0,0,60" />
+            HorizontalAlignment="Center" Margin="0,0,0,60"
+            Visibility="{Binding MobileApp, Converter={StaticResource BoolToVisible}}" />
+    <TextBlock Grid.Row="3" Text="{Binding L[Age.AskTheManager]}" Foreground="White" FontSize="26" TextWrapping="Wrap"
+               TextAlignment="Center" HorizontalAlignment="Center" MaxWidth="900" Margin="0,0,0,60"
+               Visibility="{Binding MobileApp, Converter={StaticResource FalseToVisible}}" />
   </Grid>
 </UserControl>

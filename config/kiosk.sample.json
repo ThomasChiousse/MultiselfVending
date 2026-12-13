@@ -1,7 +1,7 @@
 {
   "Kiosk": {
     "Shop": { "PaymentModuleId": "SHOP-0001-PM1", "Name": "Boutique test", "ApiBaseUrl": "https://api.example.invalid" },
-    "Features": { "Menus": true, "Recommendations": true, "HappyHours": true, "CustomerAccounts": false,
+    "Features": { "Menus": true, "Recommendations": true, "HappyHours": true, "CustomerAccounts": false, "MobileApp": true,
                   "Microwave": false, "Laundry": false, "HomeVideos": true, "RemoteCommands": true },
     "Jsd": { "Port": "COM1", "Machines": [ { "Number": 0, "Label": "Machine 1", "LightOn": true } ] },
     "Dispensing": { "DefaultSpeed": 20, "DefaultPostDispenseTenths": 1, "MaxConcurrentDispenses": 10,
@@ -14,7 +14,8 @@
       "Smocli": { "ApiBaseUrl": "https://www.vs2app.com:1512", "ApiUser": "", "ApiPassword": "", "ShopCode": "", "StoreId": "",
                   "ConnectionString": "" }
     },
-    "AgeCheck": { "IcuLite": false, "IcuEstimatedAgeThreshold": 20, "IcuMaxAttempts": 3, "Multi24Qr": true },
+    "AgeCheck": { "IcuLite": false, "IcuAddress": "192.168.1.50", "IcuUseHttps": false, "IcuEstimatedAgeThreshold": 20,
+                  "IcuMaxAttempts": 3, "IcuScanSeconds": 6.6, "IcuBackgroundScanSeconds": 4, "Multi24Qr": true },
     "Gpio": { "Boards": [], "MicrowaveUnlockDuration": "00:01:30" },
     "Receipt": { "PrinterInstalled": true, "PrintByDefault": false, "ShopSign": "Boutique test", "AddressLines": [], "Phone": "", "Siret": "" },
     "Localization": { "DefaultCulture": "fr-FR", "Available": [ "fr-FR", "en-GB" ] },

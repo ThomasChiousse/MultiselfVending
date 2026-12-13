@@ -102,6 +102,11 @@ public sealed class FeatureOptions
     public bool HappyHours { get; init; } = true;
     /// <summary>Customers can log in with their account (QR code) and use their balance. Off unless the shop accepts it.</summary>
     public bool CustomerAccounts { get; init; }
+    /// <summary>
+    /// Customers create their account themselves in the mobile / web app ("Comment créer un compte" is shown).
+    /// Off: the shop manager creates accounts in the backoffice, and the kiosk says so.
+    /// </summary>
+    public bool MobileApp { get; init; } = true;
     public bool Microwave { get; init; }
     public bool Laundry { get; init; }
     public bool HomeVideos { get; init; } = true;
@@ -189,13 +194,32 @@ public sealed class QrScannerOptions
     public bool ScannerIsQwerty { get; init; } = true;
 }
 
+/// <summary>
+/// Age-restricted products (<c>MinimumAge</c>) can be added only by a logged-in customer (age checked when the
+/// account was created) or after the ICU camera estimated the customer's age.
+/// </summary>
 public sealed class AgeCheckOptions
 {
+    /// <summary>The kiosk has an ICU / ICU Lite camera.</summary>
     public bool IcuLite { get; init; }
+    /// <summary>IP address of the ICU on the local network; "Simulator" = age chosen in the developer panel.</summary>
     public string? IcuAddress { get; init; }
-    /// <summary>ICU estimates must exceed the legal age by a margin (old AgeMiniICU=20 for 18+).</summary>
+    /// <summary>HTTPS (port 44345) instead of HTTP (port 8060).</summary>
+    public bool IcuUseHttps { get; init; }
+    /// <summary>API credentials set on the ICU (factory values; real ones in appsettings.local.json).</summary>
+    public string IcuUser { get; init; } = "apiuser";
+    public string IcuPassword { get; init; } = "apipassword";
+    /// <summary>
+    /// ICU estimates must exceed the legal age by a margin (old AgeMiniICU=20 for 18+): a product for 18+ needs an
+    /// estimate of at least this value; for another legal age the same margin is added.
+    /// </summary>
     public int IcuEstimatedAgeThreshold { get; init; } = 20;
+    /// <summary>Scans the customer can start from the age popup during one visit.</summary>
     public int IcuMaxAttempts { get; init; } = 3;
+    /// <summary>Length of a scan started from the age popup (the previous kiosk used 6.6 s).</summary>
+    public double IcuScanSeconds { get; init; } = 6.6;
+    /// <summary>Silent scan when an order starts (home → catalogue). 0 = none.</summary>
+    public double IcuBackgroundScanSeconds { get; init; } = 4;
     /// <summary>Accept a Multi24sur7 QR code as proof of age.</summary>
     public bool Multi24Qr { get; init; } = true;
 }

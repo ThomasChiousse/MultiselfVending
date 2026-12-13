@@ -32,7 +32,8 @@ public sealed class SimulatorDevices
     public SimulatedMachines? Machines { get; init; }
     public SimulatedChannelLayout? Channels { get; init; }
     public SimulatedCodeScanner? Scanner { get; init; }
-    public bool Any => Dispenser is not null || Terminal is not null || CoinChanger is not null || Scanner is not null;
+    public SimulatedAgeEstimator? AgeCamera { get; init; }
+    public bool Any => Dispenser is not null || Terminal is not null || CoinChanger is not null || Scanner is not null || AgeCamera is not null;
 }
 
 /// <summary>"Simulators" section: timings of the simulated devices (defaults feel like the real machine).</summary>
@@ -202,8 +203,30 @@ public static class KioskComposition
             }
         }
 
+        // --- age camera (ICU) -------------------------------------------------------------------------------
+        SimulatedAgeEstimator? simAge = null;
+        var age = options.AgeCheck;
+        if (age.IcuLite && !string.IsNullOrWhiteSpace(age.IcuAddress))
+        {
+            if (age.IcuAddress.Equals(Simulator, StringComparison.OrdinalIgnoreCase))
+            {
+                simAge = new SimulatedAgeEstimator();
+                services.AddSingleton<Hardware.Abstractions.AgeCheck.IAgeEstimator>(simAge);
+            }
+            else
+            {
+                services.AddSingleton<Hardware.Abstractions.AgeCheck.IAgeEstimator>(sp => new Hardware.AgeCheck.IcuAgeEstimator(
+                    new Hardware.AgeCheck.IcuOptions
+                    {
+                        Host = age.IcuAddress, UseHttps = age.IcuUseHttps, User = age.IcuUser, Password = age.IcuPassword,
+                    },
+                    clock: sp.GetService<TimeProvider>(), logger: sp.GetService<ILogger<Hardware.AgeCheck.IcuAgeEstimator>>()));
+            }
+        }
+
         services.AddSingleton(new SimulatorDevices
         {
+            AgeCamera = simAge,
             Dispenser = simDispenser, Terminal = simTerminal, CoinChanger = simChanger, Machines = simMachines, Channels = simChannels,
             Scanner = simScanner,
         });

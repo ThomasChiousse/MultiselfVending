@@ -11,6 +11,9 @@ public sealed partial class HomeViewModel(ShellViewModel shell) : ScreenViewMode
     /// <summary>"Se connecter" / "Comment créer un compte" buttons.</summary>
     public bool AccountsEnabled => Shell.AccountsEnabled;
 
+    /// <summary>Accounts are created in the mobile app (otherwise the manager creates them in the backoffice).</summary>
+    public bool MobileApp => Shell.Context.Options.Features.MobileApp;
+
     [RelayCommand]
     private void Start() => Shell.StartOrder();
 

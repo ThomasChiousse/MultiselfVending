@@ -17,6 +17,9 @@ public sealed partial class LoginViewModel(ShellViewModel shell) : ScreenViewMod
 
     public bool HasScanner => shell.Context.Scanner is not null;
 
+    /// <summary>Accounts are created in the mobile app (otherwise the manager creates them in the backoffice).</summary>
+    public bool MobileApp => shell.Context.Options.Features.MobileApp;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ValidateCommand))]
     private string _code = "";

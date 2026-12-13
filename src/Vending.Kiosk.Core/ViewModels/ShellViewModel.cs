@@ -144,6 +144,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         CloseOverlay();
         Cart = null;
         EndCustomerSession();
+        EndAgeSession();
         L.Reset();
         Current = new HomeViewModel(this);
 
@@ -166,6 +167,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         CloseOverlay();
         Cart = null;
         EndCustomerSession();
+        EndAgeSession();
         Touch();
         Context.Log?.ManagerOpened(machine);
         Current = new ManagerViewModel(this, machine);
@@ -253,10 +255,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         Context.Log?.OrderStarted();
         Current = new CatalogViewModel(this);
         ReloadCatalog();
+        StartBackgroundAgeScan();
     }
 
     public void ShowCatalog()
     {
+        _afterLoginForAge = null; // left the login screen without logging in
         CloseOverlay();
         Current = new CatalogViewModel(this);
     }
@@ -265,7 +269,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public void OpenMenu(Menu menu, int? preselectedProductId = null) =>
         Overlay = new MenuBuilderViewModel(this, menu, preselectedProductId);
 
-    public void ShowProductDetails(Product product) => Overlay = new ProductDetailsViewModel(this, product);
+    public void ShowProductDetails(Product product) => WithAgeCheck(product, () => Overlay = new ProductDetailsViewModel(this, product));
 
     /// <summary>"Available in a menu": straight into the menu when there is one, a choice when there are several.</summary>
     public void ShowMenusFor(Product product)

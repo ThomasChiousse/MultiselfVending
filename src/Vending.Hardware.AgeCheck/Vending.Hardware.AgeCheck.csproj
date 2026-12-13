@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ICU / ICU Lite age-estimation camera (Innovative Technology), REST API on the local network. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Vending.Hardware.Abstractions\Vending.Hardware.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vending.Hardware.AgeCheck.Tests" />
+  </ItemGroup>
+</Project>

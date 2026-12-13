@@ -164,4 +164,17 @@ ORDER</value></data>
   <data name="Tutorial.Feature3" xml:space="preserve"><value>Change that could not be given back goes to your balance</value></data>
   <data name="Tutorial.Feature4" xml:space="preserve"><value>Quick payment with your code</value></data>
   <data name="Account.NotVerified" xml:space="preserve"><value>Your account has not been verified yet. Complete its validation in the app before logging in.</value></data>
+  <data name="Age.Title" xml:space="preserve"><value>For customers aged {0} and over</value></data>
+  <data name="Age.HintScanOrLogin" xml:space="preserve"><value>To add it to your cart, let the camera estimate your age, or log in to your customer account by scanning your QR code.</value></data>
+  <data name="Age.HintScan" xml:space="preserve"><value>To add it to your cart, let the camera estimate your age.</value></data>
+  <data name="Age.HintLogin" xml:space="preserve"><value>To add it to your cart, log in to your customer account by scanning your QR code.</value></data>
+  <data name="Age.HintNone" xml:space="preserve"><value>This product cannot be sold at this kiosk right now.</value></data>
+  <data name="Age.Scan" xml:space="preserve"><value>Check my age</value></data>
+  <data name="Age.Scanning" xml:space="preserve"><value>Look at the camera…</value></data>
+  <data name="Age.Login" xml:space="preserve"><value>Log in</value></data>
+  <data name="Age.HowToCreateAccount" xml:space="preserve"><value>How to create an account</value></data>
+  <data name="Age.AskTheManager" xml:space="preserve"><value>No account yet? Ask the shop manager to create one for you.</value></data>
+  <data name="Age.Back" xml:space="preserve"><value>Back to products</value></data>
+  <data name="Age.NoFace" xml:space="preserve"><value>No face detected. Stand in front of the camera, face uncovered, and try again.</value></data>
+  <data name="Age.NotConfirmed" xml:space="preserve"><value>Your age could not be confirmed. Log in to your customer account to buy this product.</value></data>
 </root>

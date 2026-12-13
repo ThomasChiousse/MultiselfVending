@@ -51,7 +51,8 @@
                 Visibility="{Binding AccountsEnabled, Converter={StaticResource BoolToVisible}}">
       <Button Style="{StaticResource WhiteButton}" Content="{Binding L[Home.Login]}" Command="{Binding LoginCommand}" MinWidth="380" MinHeight="100" FontSize="32" />
       <Button Style="{StaticResource OutlineButton}" Background="White" Content="{Binding L[Home.HowToCreateAccount]}"
-              Command="{Binding HowToCreateAccountCommand}" MinWidth="380" MinHeight="100" FontSize="26" />
+              Command="{Binding HowToCreateAccountCommand}" MinWidth="380" MinHeight="100" FontSize="26"
+              Visibility="{Binding MobileApp, Converter={StaticResource BoolToVisible}}" />
     </StackPanel>
   </Grid>
 </UserControl>

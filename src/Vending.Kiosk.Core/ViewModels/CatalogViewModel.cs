@@ -100,11 +100,11 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable, II
         _shell.FetchMissingImages(shown);
     }
 
-    private void Add(Product product)
+    private void Add(Product product) => _shell.WithAgeCheck(product, () =>
     {
         _shell.Cart?.Add(product);
         Refresh();
-    }
+    });
 
     protected override void OnCultureChanged()
     {

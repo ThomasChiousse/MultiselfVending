@@ -46,7 +46,7 @@ src/
   Vending.Hardware.Payment.Ingenico  Ingenico through the vendor DLL (lib/)           🟡 adapter tested, DLL shim to compile on Windows
   Vending.Hardware.CoinChanger.Cf7000  MEI CF7000 through MEI's USB API (lib/)        🟡 compiled against the DLL, untested on hardware
   Vending.Hardware.Pico          Pico 2 GPIO client + firmware v2 (firmware/main.py)  ✅
-  Vending.Hardware.AgeCheck      ICU Lite (REST on LAN), Multi24sur7 QR              ⏳
+  Vending.Hardware.AgeCheck      ICU Lite age estimate (REST on LAN)                 ✅
   Vending.Hardware.Printing      USB receipt printer (model to identify)              ⏳
   Vending.Hardware.Simulators    fakes for every device, selectable in config        ✅
   Vending.Application            cash session, card sale, dispense orchestrator, crash recovery, configuration ✅; sync, monitors ⏳

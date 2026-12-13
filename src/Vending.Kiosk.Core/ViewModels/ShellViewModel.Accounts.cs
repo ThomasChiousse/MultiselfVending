@@ -109,10 +109,12 @@ public sealed partial class ShellViewModel
         _pinFailures = 0;
         Context.Log?.CustomerLoggedIn(result.Account.Id, result.Account.Balance);
 
+        var waiting = TakeActionWaitingForLogin();
         if (Cart is null) StartOrder();
         else if (Current is PaymentChoiceViewModel) ShowPaymentChoice();
         else if (Current is LoginViewModel or AccountTutorialViewModel) ShowCatalog();
         else (Current as IRefreshable)?.Refresh();
+        ResumeAfterLogin(waiting); // a restricted product was waiting for this login
     }
 
     [RelayCommand]
@@ -177,9 +179,10 @@ public sealed partial class ShellViewModel
     {
         if (!AccountsEnabled) return;
         var browsing = Current is HomeViewModel or LoginViewModel or AccountTutorialViewModel or CatalogViewModel or PaymentChoiceViewModel;
-        if (!browsing || (Overlay is not null && Overlay is not MessageViewModel)) return;
+        if (!browsing || (Overlay is not null && Overlay is not MessageViewModel and not AgeCheckViewModel)) return;
         if (Overlay is MessageViewModel) CloseOverlay();
-        if (Current is LoginViewModel login) login.Submit(code);
+        if (Overlay is AgeCheckViewModel ageCheck) LogIn(code, ageCheck.LoginFailed);
+        else if (Current is LoginViewModel login) login.Submit(code);
         else LogIn(code);
     });
 

@@ -104,6 +104,7 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             Accounts = accounts,
             AccountSales = accounts is null || !options.Payment.Account ? null : new AccountSaleProcessor(orchestrator),
             Scanner = scanner,
+            AgeCamera = services.GetService<Hardware.Abstractions.AgeCheck.IAgeEstimator>(),
             Machines = machines,
             Media = media,
             LoadCatalog = services.GetRequiredService<CatalogStore>().LoadAsync,

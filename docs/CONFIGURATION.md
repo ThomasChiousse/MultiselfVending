@@ -107,6 +107,31 @@ is set) it uses the reader in keyboard mode instead, without retrying the port (
 `Mode: "Keyboard"` skips the port. In keyboard mode a code ends with Enter (or a short pause), and
 `ScannerIsQwerty` (default true) translates a QWERTY-configured reader typing on an AZERTY Windows.
 
+`Features:MobileApp` (default true): customers create their account in the mobile app, so "Comment créer un
+compte" is offered. Set it to false when the manager creates the accounts in the backoffice: the button is hidden
+and the kiosk tells the customer to ask the manager.
+
+## Restricted products and the ICU camera
+
+A product with a `MinimumAge` goes to the cart (or opens its sheet) only for a logged-in customer (the age was
+checked when the account was created) or a customer whose age the ICU camera estimated. Otherwise a popup offers
+"Je détecte mon âge" (camera), "Me connecter" (or a QR code shown to the reader while the popup is open) and
+"Comment créer un compte"; once allowed, the add or the sheet goes on by itself.
+
+- When the order starts, a silent scan of `IcuBackgroundScanSeconds` (default 4, 0 = none) runs: a customer
+  already in front of the camera never sees the popup.
+- A popup scan lasts at most `IcuScanSeconds` (6.6). The kiosk polls the ICU status every 250 ms, ignores
+  frames flagged as spoof, restarts when the tracked face changes, and keeps the median of 3 readings.
+- `IcuEstimatedAgeThreshold` (20) is the estimate needed for an 18+ product; the same margin (+2) applies to other
+  ages. `IcuMaxAttempts` (3) popup scans per visit; the proof of age is forgotten when the kiosk returns home.
+- `IcuAddress` is the camera's IP (`"Simulator"` in development). HTTP port 8060 by default, `IcuUseHttps: true`
+  for port 44345 (its self-signed certificate is accepted). `IcuUser` / `IcuPassword` default to the ICU's
+  factory values; if they were changed, put them in `appsettings.local.json`, not in the repository:
+
+```json
+{ "Kiosk": { "AgeCheck": { "IcuLite": true, "IcuAddress": "<camera IP>", "IcuUser": "<user>", "IcuPassword": "<password>" } } }
+```
+
 ## Pictures and home videos (media server / FTP)
 
 The backoffice uploads files to the FTP server and writes their **names** in the database; the kiosk downloads

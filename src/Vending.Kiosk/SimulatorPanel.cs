@@ -39,6 +39,23 @@ public sealed class SimulatorPanel : Window
             root.Children.Add(row);
         }
 
+        if (sims.AgeCamera is { } camera)
+        {
+            root.Children.Add(Header("Caméra ICU — âge vu par la caméra"));
+            var status = new TextBlock { Margin = new Thickness(4), Text = "Personne devant la caméra" };
+            var ages = new WrapPanel();
+            void Set(int? age)
+            {
+                camera.NextAge = age;
+                status.Text = age is { } a ? $"Visage de {a} ans" : "Personne devant la caméra";
+                Log(status.Text);
+            }
+            ages.Children.Add(Btn("Personne", () => Set(null)));
+            foreach (var age in new[] { 15, 17, 19, 22, 35 }) ages.Children.Add(Btn($"{age} ans", () => Set(age)));
+            root.Children.Add(ages);
+            root.Children.Add(status);
+        }
+
         if (sims.CoinChanger is { } coins)
         {
             root.Children.Add(Header("Monnayeur"));

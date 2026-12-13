@@ -41,6 +41,9 @@ public sealed class KioskContext
     /// <summary>Sales paid entirely with the customer's balance. Null when accounts are off.</summary>
     public AccountSaleProcessor? AccountSales { get; init; }
 
+    /// <summary>Age-estimation camera (ICU). Null when the kiosk has none.</summary>
+    public Hardware.Abstractions.AgeCheck.IAgeEstimator? AgeCamera { get; init; }
+
     /// <summary>QR code reader (customer login). Null when none is configured.</summary>
     public Hardware.Abstractions.Scanning.ICodeScanner? Scanner { get; init; }
 

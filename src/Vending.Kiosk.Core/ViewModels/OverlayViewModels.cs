@@ -57,13 +57,13 @@ public sealed partial class RecommendationsViewModel : ScreenViewModel
     private ProductTileViewModel Tile(Product p) =>
         new(p, _shell.Context.Pricing.PriceOf(p), _shell.Cart is { } c && _shell.Context.CanServe(c, [p.Id]), L, Add);
 
-    private void Add(Product product)
+    private void Add(Product product) => _shell.WithAgeCheck(product, () =>
     {
         _shell.Cart?.Add(product);
         var tile = Items.FirstOrDefault(t => t.Product.Id == product.Id);
         if (tile is not null) Items.Remove(tile);
         if (Items.Count == 0) _shell.ShowPaymentChoice();
-    }
+    });
 
     [RelayCommand]
     private void Continue() => _shell.ShowPaymentChoice();
@@ -152,6 +152,12 @@ public sealed partial class MenuBuilderViewModel : ScreenViewModel
     [RelayCommand]
     private void Toggle(MenuOptionViewModel option)
     {
+        // Choosing a restricted product in a menu needs the same proof of age as adding it alone.
+        if (!option.IsSelected && option.IsAvailable && _shell.Product(option.Option.ProductId) is { } product && !_shell.CanBuy(product))
+        {
+            _shell.WithAgeCheck(product, () => Toggle(option));
+            return;
+        }
         var step = Steps.First(s => s.Options.Contains(option));
         if (option.IsSelected) option.IsSelected = false;
         else if (!option.IsAvailable) return;

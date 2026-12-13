@@ -231,5 +231,6 @@
     <DataTemplate DataType="{x:Type vm:LoginViewModel}"><v:LoginView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PinPadViewModel}"><v:PinPadView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:AccountTutorialViewModel}"><v:AccountTutorialView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AgeCheckViewModel}"><v:AgeCheckView /></DataTemplate>
   </Application.Resources>
 </Application>
