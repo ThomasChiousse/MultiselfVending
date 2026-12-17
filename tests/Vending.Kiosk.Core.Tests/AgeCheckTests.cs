@@ -55,6 +55,7 @@ public class AgeCheckTests
         await Kiosk.Until(() => k.Shell.EstimatedAge == 30);
 
         k.Select("Boissons");
+        Assert.Null(k.Tile(Beer).AgeBadge); // "cliquer pour débloquer" gone
         k.Tile(Beer).AddCommand.Execute(null);
         Assert.Null(k.Shell.Overlay);
         Assert.False(k.Shell.Cart!.IsEmpty);
@@ -67,6 +68,8 @@ public class AgeCheckTests
         k.Shell.StartOrder();
         await Kiosk.Until(() => k.Sim.AgeCamera!.Scans == 1);
 
+        k.Select("Boissons");
+        Assert.NotNull(k.Tile(Beer).AgeBadge);
         var popup = await TryToAddBeer(k);
         Assert.True(k.Shell.Cart!.IsEmpty);
         Assert.True(popup.CanScan);

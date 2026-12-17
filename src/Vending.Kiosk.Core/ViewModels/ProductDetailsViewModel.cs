@@ -27,7 +27,7 @@ public sealed partial class ProductDetailsViewModel : ScreenViewModel
     public string? Description => Product.Description?.Get(L.CatalogLanguage);
     public string? ImagePath => Product.ImagePaths.Count > 0 ? Product.ImagePaths[0] : null;
     public string Initials => ProductTileViewModel.Initial(Name);
-    public string? AgeBadge => Product.MinimumAge is { } age ? L.Format("Catalog.Age", age) : null;
+    public string? AgeBadge => Product.MinimumAge is { } age && !_shell.CanBuy(Product) ? L.Format("Catalog.Age", age) : null;
     public ObservableCollection<MenuTileViewModel> Menus { get; } = [];
     public bool IsInMenus => Menus.Count > 0;
 

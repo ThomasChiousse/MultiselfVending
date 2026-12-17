@@ -88,7 +88,7 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable, II
         {
             var pricing = ctx.Pricing;
             foreach (var p in products.Where(p => p.CategoryId == selected.Id).OrderBy(p => p.Name.Get(L.CatalogLanguage), StringComparer.CurrentCulture))
-                Products.Add(new ProductTileViewModel(p, pricing.PriceOf(p), ctx.CanServe(cart, [p.Id]), L, Add, _shell.ShowProductDetails));
+                Products.Add(new ProductTileViewModel(p, pricing.PriceOf(p), ctx.CanServe(cart, [p.Id]), L, Add, _shell.ShowProductDetails, _shell.CanBuy(p)));
         }
         OnPropertyChanged(nameof(HasMenus));
         Cart.Refresh();

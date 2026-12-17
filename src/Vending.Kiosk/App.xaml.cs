@@ -24,10 +24,23 @@ public partial class App : System.Windows.Application
     private IHost? _host;
     private ShellViewModel? _shell;
     private HomeVideoScheduler? _videos;
+    private SingleInstance? _instance;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        _instance = SingleInstance.TryStart();
+        if (_instance is null)
+        {
+            Shutdown(0); // already running: the other kiosk comes to the front
+            return;
+        }
+        _instance.OnSecondStart(() => Dispatcher.BeginInvoke(() =>
+        {
+            if (MainWindow is not { } main) return;
+            if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Maximized;
+            main.Activate();
+        }));
         // CB.dll (Ingenico) reads its licence "bleutec.txt" relative to the current directory:
         // it must be the exe folder, whatever shortcut or scheduled task started the kiosk.
         Environment.CurrentDirectory = AppContext.BaseDirectory;
@@ -125,6 +138,7 @@ public partial class App : System.Windows.Application
             await _host.StopAsync(TimeSpan.FromSeconds(5));
             _host.Dispose();
         }
+        _instance?.Dispose();
         base.OnExit(e);
     }
 

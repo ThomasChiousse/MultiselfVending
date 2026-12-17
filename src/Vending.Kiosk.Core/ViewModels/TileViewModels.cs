@@ -11,7 +11,7 @@ namespace Vending.Kiosk.Core.ViewModels;
 public sealed class ProductTileViewModel
 {
     public ProductTileViewModel(Product product, UnitPrice price, bool isAvailable, Localizer l, Action<Product> add,
-        Action<Product>? showDetails = null)
+        Action<Product>? showDetails = null, bool ageProven = false)
     {
         ArgumentNullException.ThrowIfNull(product);
         ArgumentNullException.ThrowIfNull(price);
@@ -27,7 +27,8 @@ public sealed class ProductTileViewModel
             PriceReason.ProductDiscount => l["Catalog.Promo"],
             _ => null,
         };
-        AgeBadge = product.MinimumAge is { } age ? l.Format("Catalog.Age", age) : null;
+        // "Cliquer pour débloquer": gone once the customer is logged in or the camera checked the age.
+        AgeBadge = product.MinimumAge is { } age && !ageProven ? l.Format("Catalog.Age", age) : null;
         ImagePath = product.ImagePaths.Count > 0 ? product.ImagePaths[0] : null;
         Initials = Initial(Name);
         IsAvailable = isAvailable;
