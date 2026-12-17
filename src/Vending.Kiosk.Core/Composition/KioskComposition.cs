@@ -120,7 +120,11 @@ public static class KioskComposition
                 sp.GetService<ILogger<JofemarDispenser>>()));
         }
         services.AddSingleton(sp => new DispenseOrchestrator(sp.GetRequiredService<IDispenser>(),
-            new DispenseOrchestratorOptions { MaxConcurrentDispenses = options.Dispensing.MaxConcurrentDispenses },
+            new DispenseOrchestratorOptions
+            {
+                MaxConcurrentDispenses = options.Dispensing.MaxConcurrentDispenses,
+                BlockChannelAfterFailure = options.Dispensing.BlockChannelAfterFailure,
+            },
             sp.GetService<ILogger<DispenseOrchestrator>>()));
 
         // --- card ----------------------------------------------------------------------------------------

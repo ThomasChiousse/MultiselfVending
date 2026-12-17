@@ -18,7 +18,9 @@ public enum DispenseOutcome
 public sealed record DispenseRequest(ChannelAddress Channel, bool HeavyOrFragile, int? Speed = null, int? PostDispenseTenths = null);
 
 /// <param name="ChannelUnusable">The channel should be taken out of service until a refill or reset (fault, not connected, sold out).</param>
-public sealed record DispenseResult(DispenseOutcome Outcome, bool ChannelUnusable, string Detail);
+/// <param name="ChannelMissing">The channel cannot work at all (not connected, selection not configured): blocked even
+/// when the kiosk is set not to block channels after a failed dispense.</param>
+public sealed record DispenseResult(DispenseOutcome Outcome, bool ChannelUnusable, string Detail, bool ChannelMissing = false);
 
 /// <summary>Callbacks during one dispense, used to journal progress (crash recovery) and update stock.</summary>
 public interface IDispenseObserver

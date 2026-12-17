@@ -57,6 +57,7 @@ public sealed class CatalogStore(IDbContextFactory<VendingDbContext> contexts)
         Name = Text(p.Name),
         Description = p.Description is null ? null : Text(p.Description),
         CategoryId = p.CategoryId,
+        SecondCategoryId = p.SecondCategoryId,
         Barcode = p.Barcode,
         ImagePaths = p.ImagePaths,
         PurchasePriceExclVat = p.PurchasePriceExclVat,

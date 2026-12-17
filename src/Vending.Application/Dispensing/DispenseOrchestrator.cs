@@ -13,6 +13,9 @@ public sealed class DispenseOrchestratorOptions
 
     /// <summary>Re-planning rounds after failures (each round may use other channels).</summary>
     public int MaxRounds { get; init; } = 3;
+
+    /// <summary>False: a failed channel is only skipped for the rest of the sale, not taken out of service.</summary>
+    public bool BlockChannelAfterFailure { get; init; } = true;
 }
 
 /// <summary>How a product must be dispensed.</summary>
@@ -80,14 +83,17 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
 
         var attempts = new List<DispenseAttempt>();
         var remaining = requested.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
+        var skipped = new SaleSkips();
 
+        try
+        {
         for (var round = 1; round <= _options.MaxRounds && remaining.Count > 0; round++)
         {
             var plan = DispensePlanner.Plan(inventory, remaining, today, id => productInfo(id).HeavyOrFragile);
             if (plan.Steps.Count == 0) break;
             LogRound(round, plan.Steps.Count);
 
-            var results = await RunRoundAsync(inventory, plan, productInfo, journal, cancellationToken).ConfigureAwait(false);
+            var results = await RunRoundAsync(inventory, plan, productInfo, journal, skipped, cancellationToken).ConfigureAwait(false);
             attempts.AddRange(results);
 
             foreach (var a in results.Where(Settled))
@@ -95,6 +101,14 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
                 remaining[a.ProductId]--;
                 if (remaining[a.ProductId] == 0) remaining.Remove(a.ProductId);
             }
+        }
+        }
+        finally
+        {
+            // Channels only skipped for this sale go back on sale.
+            lock (skipped)
+                foreach (var address in skipped.ForThisSale.Except(skipped.ForGood))
+                    inventory[address].IsBlocked = false;
         }
 
         return new DispenseReport(requested, attempts);
@@ -104,7 +118,7 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
     }
 
     private async Task<List<DispenseAttempt>> RunRoundAsync(Inventory inventory, DispensePlan plan,
-        Func<int, ProductDispenseInfo> productInfo, IDispenseJournal journal, CancellationToken ct)
+        Func<int, ProductDispenseInfo> productInfo, IDispenseJournal journal, SaleSkips skipped, CancellationToken ct)
     {
         using var slots = new SemaphoreSlim(_options.MaxConcurrentDispenses);
         var stockLock = new object();
@@ -154,6 +168,9 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
                 journal.AttemptStarted(id, step.ProductId, step.Channel);
                 var request = new DispenseRequest(step.Channel, info.HeavyOrFragile, info.Settings?.Speed, info.Settings?.PostDispenseTenths);
                 var result = await dispenser.DispenseAsync(request, observer, ct).ConfigureAwait(false);
+                // Set not to block channels: the failure is recorded, the channel stays on sale.
+                if (!_options.BlockChannelAfterFailure && result.ChannelUnusable && !result.ChannelMissing)
+                    result = result with { ChannelUnusable = false };
                 journal.AttemptFinished(id, result);
 
                 if (result.Outcome == DispenseOutcome.Delivered && !observer.HasLeft)
@@ -161,9 +178,14 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
 
                 if (!observer.HasLeft)
                 {
-                    // Not dispensed, or unknown before the unit moved: keep the channel out of this sale's way.
-                    if (result.ChannelUnusable || result.Outcome == DispenseOutcome.Unknown)
+                    // Not dispensed, or unknown before the unit moved: out of service (until a refill or reset), or
+                    // at least out of this sale's way (the next rounds use other channels).
+                    var forGood = result.ChannelUnusable || result.Outcome == DispenseOutcome.Unknown;
+                    lock (skipped)
+                    {
+                        (forGood ? skipped.ForGood : skipped.ForThisSale).Add(step.Channel);
                         lock (stockLock) inventory[step.Channel].IsBlocked = true;
+                    }
                     LogNotDispensed(step.ProductId, step.Channel, result.Detail);
                     gate.TrySetResult(false);
                 }
@@ -226,4 +248,11 @@ public sealed partial class DispenseOrchestrator(IDispenser dispenser, DispenseO
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Stock mismatch on {Channel}: expected product {Expected}, front was {Actual}")]
     private partial void LogStockMismatch(ChannelAddress channel, int expected, int? actual);
+
+    /// <summary>Channels that failed during one sale.</summary>
+    private sealed class SaleSkips
+    {
+        public HashSet<ChannelAddress> ForGood { get; } = [];
+        public HashSet<ChannelAddress> ForThisSale { get; } = [];
+    }
 }

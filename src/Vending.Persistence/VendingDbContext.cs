@@ -83,6 +83,7 @@ public sealed class VendingDbContext(DbContextOptions<VendingDbContext> options)
             e.Property(x => x.Barcode).HasMaxLength(64);
             e.HasIndex(x => x.Barcode);
             e.HasOne<CategoryEntity>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<CategoryEntity>().WithMany().HasForeignKey(x => x.SecondCategoryId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.VatRate).WithMany().HasForeignKey(x => x.VatRateId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Associations).WithOne().HasForeignKey(a => a.ProductId);
         });

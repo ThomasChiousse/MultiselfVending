@@ -74,7 +74,8 @@ public sealed partial class JofemarDispenser : IDispenser
                 if (final is null)
                     return new DispenseResult(DispenseOutcome.Unknown, false, $"No final status for token {token}");
 
-                LogFinal(token, request.Channel, final.State, final.Detail);
+                var status = Describe(final);
+                LogFinal(token, request.Channel, status);
                 switch (final.State)
                 {
                     case DispenseState.Collected:
@@ -96,8 +97,8 @@ public sealed partial class JofemarDispenser : IDispenser
                             // channel can be tried again after a refill, and take it out of service for now.
                             await _client.ResetSoldOutChannelsAsync(request.Channel.Machine).ConfigureAwait(false);
                         }
-                        return new DispenseResult(DispenseOutcome.NotDispensed, IsChannelProblem(final),
-                            $"{final.State} ({final.Detail?.ToString() ?? "no detail"})");
+                        return new DispenseResult(DispenseOutcome.NotDispensed, IsChannelProblem(final), status,
+                            ChannelMissing: final.State is DispenseState.ChannelNotConnected or DispenseState.SelectionNotConfigured);
                 }
             }
             finally
@@ -137,14 +138,20 @@ public sealed partial class JofemarDispenser : IDispenser
         }
     }
 
+    /// <summary>"Failed (9), data 4 = 4 MotorConsumptionError": op. 204 state, plus data 4 when the machine gave one.</summary>
+    internal static string Describe(DispenseStatusReport r) =>
+        r.Detail is { } d and not DispenseDetail.None
+            ? $"{r.State} ({(int)r.State}), data 4 = {(int)d} {d}"
+            : $"{r.State} ({(int)r.State})";
+
     private static bool IsChannelProblem(DispenseStatusReport r) =>
         r.State is DispenseState.ChannelNotConnected or DispenseState.Failed or DispenseState.Expired
         || r.Detail is DispenseDetail.SoldOut or DispenseDetail.MarkedSoldOutAfterAttempt
             or DispenseDetail.MotorConsumptionError or DispenseDetail.ProductSensorError
             or DispenseDetail.ElevatorCannotReachTray or DispenseDetail.PerishableExpired;
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Token {Token} on {Channel}: {State} / {Detail}")]
-    private partial void LogFinal(string token, Vending.Domain.Stock.ChannelAddress channel, DispenseState state, DispenseDetail? detail);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Token {Token} on {Channel}: {Status}")]
+    private partial void LogFinal(string token, Vending.Domain.Stock.ChannelAddress channel, string status);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Op 204 token {Token}: state {StateCode} {State}, detail {DetailCode} {Detail} (+{Elapsed} ms)")]
     private partial void LogStatus(string token, int stateCode, DispenseState state, int? detailCode, DispenseDetail? detail, long elapsed);

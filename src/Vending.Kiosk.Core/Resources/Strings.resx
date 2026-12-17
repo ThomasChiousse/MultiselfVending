@@ -55,7 +55,7 @@
   <data name="Thanks.Charged" xml:space="preserve"><value>Montant payé : {0}</value></data>
   <data name="Thanks.Refunded" xml:space="preserve"><value>{0} ne vous ont pas été facturés pour les produits non distribués.</value></data>
   <data name="Thanks.Owed" xml:space="preserve"><value>Nous n'avons pas pu vous rendre {0}. Ce montant vous sera remboursé : contactez l'exploitant.</value></data>
-  <data name="Thanks.CaptureProblem" xml:space="preserve"><value>Votre paiement n'a pas pu être finalisé. L'exploitant a été prévenu.</value></data>
+  <data name="Thanks.CaptureProblem" xml:space="preserve"><value>Votre paiement n'a pas pu être finalisé.</value></data>
   <data name="Thanks.NewOrder" xml:space="preserve"><value>Nouvelle commande</value></data>
   <data name="Maintenance.Busy" xml:space="preserve"><value>Opération de maintenance en cours…</value></data>
   <data name="Home.TouchLines" xml:space="preserve"><value>TOUCHER L'ÉCRAN

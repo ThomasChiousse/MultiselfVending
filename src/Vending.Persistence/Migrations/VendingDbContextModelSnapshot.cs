@@ -537,6 +537,9 @@ namespace Vending.Persistence.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<int?>("SecondCategoryId")
+                        .HasColumnType("int");
+
                     b.Property<int>("VatRateId")
                         .HasColumnType("int");
 
@@ -545,6 +548,8 @@ namespace Vending.Persistence.Migrations
                     b.HasIndex("Barcode");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("SecondCategoryId");
 
                     b.HasIndex("VatRateId");
 
@@ -947,6 +952,11 @@ namespace Vending.Persistence.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Vending.Persistence.Entities.CategoryEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SecondCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Vending.Persistence.Entities.VatRateEntity", "VatRate")
                         .WithMany()

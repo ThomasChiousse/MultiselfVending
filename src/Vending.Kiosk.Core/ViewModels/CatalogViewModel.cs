@@ -70,7 +70,8 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable, II
         }
 
         var products = ctx.Catalog.Products.Values.Where(p => p.IsActive && ctx.IsStocked(p)).ToList();
-        var orderable = products.Where(p => ctx.CanServe(cart, [p.Id])).Select(p => p.CategoryId).ToHashSet();
+        var orderable = products.Where(p => ctx.CanServe(cart, [p.Id]))
+            .SelectMany(p => p.SecondCategoryId is { } second ? [p.CategoryId, second] : new[] { p.CategoryId }).ToHashSet();
         var visible = ctx.Catalog.Categories.Where(c => c.IsVisible && orderable.Contains(c.Id)).ToList();
 
         if (!Categories.Select(c => c.Id).SequenceEqual(visible.Select(c => c.Id)))
@@ -87,7 +88,7 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable, II
         if (selected is not null)
         {
             var pricing = ctx.Pricing;
-            foreach (var p in products.Where(p => p.CategoryId == selected.Id).OrderBy(p => p.Name.Get(L.CatalogLanguage), StringComparer.CurrentCulture))
+            foreach (var p in products.Where(p => p.IsInCategory(selected.Id)).OrderBy(p => p.Name.Get(L.CatalogLanguage), StringComparer.CurrentCulture))
                 Products.Add(new ProductTileViewModel(p, pricing.PriceOf(p), ctx.CanServe(cart, [p.Id]), L, Add, _shell.ShowProductDetails, _shell.CanBuy(p)));
         }
         OnPropertyChanged(nameof(HasMenus));
@@ -96,7 +97,7 @@ public sealed partial class CatalogViewModel : ScreenViewModel, IRefreshable, II
         // Pictures on screen that are not here yet: fetched from the media server now.
         var shown = visible.Select(c => c.ImagePath)
             .Concat(MenuEntries.Select(m => m.Menu.ImagePath))
-            .Concat(selected is null ? [] : products.Where(p => p.CategoryId == selected.Id).SelectMany(p => p.ImagePaths));
+            .Concat(selected is null ? [] : products.Where(p => p.IsInCategory(selected.Id)).SelectMany(p => p.ImagePaths));
         _shell.FetchMissingImages(shown);
     }
 

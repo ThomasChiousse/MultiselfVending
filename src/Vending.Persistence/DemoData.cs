@@ -82,7 +82,7 @@ public static class DemoData
             P(13, 1, "Bière blonde 33 cl", "Lager 33 cl", 2.20m, 3, 0.80m, minAge: 18),
             P(20, 2, "Chips nature", "Salted crisps", 1.20m, 1, 0.40m, image: "chips.png"),
             P(21, 2, "Barre chocolatée", "Chocolate bar", 1.10m, 1, 0.45m, flat: 0.20m, image: "snickers.png"),
-            P(22, 2, "Tablette de chocolat", "Chocolate tablet", 1.50m, 1, 0.55m, recredit: 0.10m, image: "choco.png"),
+            P(22, 2, "Tablette de chocolat", "Chocolate tablet", 1.50m, 1, 0.55m, recredit: 0.10m, image: "choco.png", second: 4),
             P(30, 3, "Sandwich jambon-beurre", "Ham & butter sandwich", 4.20m, 2, 1.90m, perishable: true, associated: [10, 22]),
             P(31, 3, "Salade César", "Caesar salad", 5.50m, 2, 2.40m, perishable: true, associated: [10]),
             P(32, 3, "Wrap poulet", "Chicken wrap", 4.80m, 2, 2.10m, perishable: true),
@@ -131,10 +131,10 @@ public static class DemoData
 
     private static ProductEntity P(int id, int category, string fr, string en, decimal price, int vat, decimal cost,
         decimal flat = 0, decimal recredit = 0, int? minAge = null, bool perishable = false, bool heavy = false,
-        int? microwave = null, int[]? associated = null, string? image = null) => new()
+        int? microwave = null, int[]? associated = null, string? image = null, int? second = null) => new()
     {
         ImagePaths = image is null ? [] : [image],
-        Id = id, CategoryId = category, Name = T(fr, en), SalePriceInclVat = price, VatRateId = vat, PurchasePriceExclVat = cost,
+        Id = id, CategoryId = category, SecondCategoryId = second, Name = T(fr, en), SalePriceInclVat = price, VatRateId = vat, PurchasePriceExclVat = cost,
         DiscountKind = flat > 0 ? DiscountKindEntity.Flat : DiscountKindEntity.None, DiscountValue = flat,
         RecreditAmount = recredit, MinimumAge = minAge, IsPerishable = perishable, IsHeavyOrFragile = heavy, MicrowaveSeconds = microwave,
         Associations = (associated ?? []).Select((a, i) => new ProductAssociationEntity { AssociatedProductId = a, SortOrder = i }).ToList(),

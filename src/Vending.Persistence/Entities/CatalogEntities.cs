@@ -33,6 +33,8 @@ public sealed class ProductEntity
 {
     public int Id { get; set; }
     public int CategoryId { get; set; }
+    /// <summary>Optional second category (the product is listed in both).</summary>
+    public int? SecondCategoryId { get; set; }
     public string? Barcode { get; set; }
     public Translations Name { get; set; } = [];
     public Translations? Description { get; set; }

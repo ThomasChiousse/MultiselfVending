@@ -150,6 +150,13 @@ public sealed class DispensingOptions
     public bool ElevatorUpper { get; init; }
     public int ElevatorAdjustMilliseconds { get; init; }
     public bool BlinkLightAfterSale { get; init; }
+
+    /// <summary>
+    /// True (default): a channel whose product did not fall is taken out of service until a refill or reset.
+    /// False: it stays on sale (a slightly stuck product often falls at the next sale); it is only skipped for the
+    /// rest of the current sale. A channel that is not connected or not configured is blocked either way.
+    /// </summary>
+    public bool BlockChannelAfterFailure { get; init; } = true;
 }
 
 public sealed class PaymentOptions

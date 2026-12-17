@@ -77,8 +77,9 @@ public class HomeAndThanksTests
     public async Task Category_disappears_when_nothing_in_it_can_be_bought_and_comes_back()
     {
         await using var k = await Kiosk.StartAsync();
-        // Lemon tarts gone: desserts only has the yoghurts stuck behind an expired one.
+        // Lemon tarts and chocolate tablets (also in desserts) gone: desserts only has the yoghurts stuck behind an expired one.
         k.Context.Inventory[new ChannelAddress(0, 15, 1)].Reset([]);
+        k.Context.Inventory[new ChannelAddress(0, 12, 1)].Reset([]);
         k.Shell.StartOrder();
         Assert.DoesNotContain(k.Catalog.Categories, c => c.Name == "Desserts");
 
@@ -110,5 +111,16 @@ public class HomeAndThanksTests
         Assert.False(videos.IsPlaying);
         clock.Advance(TimeSpan.FromSeconds(30));
         Assert.Equal(2, played);                              // still on the home screen: next video 30 s later
+    }
+
+    [Fact]
+    public async Task Product_with_a_second_category_is_listed_in_both()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Shell.StartOrder();
+        k.Select("Snacks");
+        Assert.Contains(k.Catalog.Products, p => p.Name == "Tablette de chocolat");
+        k.Select("Desserts");
+        Assert.Contains(k.Catalog.Products, p => p.Name == "Tablette de chocolat");
     }
 }

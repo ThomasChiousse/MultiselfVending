@@ -152,4 +152,36 @@ public class DispenseOrchestratorTests
         Assert.False(report.IsComplete);
         Assert.Empty(machine.Sent);
     }
+
+    [Fact]
+    public async Task Without_blocking_a_stuck_channel_is_skipped_for_the_sale_then_back_on_sale()
+    {
+        var bad = new ChannelStock(A(11, 0), [new(1, 5, Today)]);
+        var good = new ChannelStock(A(13, 2), [new(1, 5, Today.AddDays(9))]);
+        var machine = new FakeDispenser();
+        machine.Behaviour[A(11, 0)] = () => Jammed;
+        var options = new DispenseOrchestratorOptions { BlockChannelAfterFailure = false };
+
+        var report = await new DispenseOrchestrator(machine, options).RunAsync(new Inventory([bad, good]),
+            new Dictionary<int, int> { [1] = 1 }, Light, Today);
+
+        Assert.True(report.IsComplete);
+        Assert.Equal([A(11, 0), A(13, 2)], machine.Sent); // not retried in the same sale
+        Assert.False(bad.IsBlocked);                       // but still on sale for the next one
+        Assert.False(report.Attempts[0].Result!.ChannelUnusable);
+    }
+
+    [Fact]
+    public async Task Without_blocking_a_channel_that_is_not_connected_is_still_blocked()
+    {
+        var bad = new ChannelStock(A(11, 0), [new(1, 5, Today)]);
+        var good = new ChannelStock(A(13, 2), [new(1, 5, Today.AddDays(9))]);
+        var machine = new FakeDispenser();
+        machine.Behaviour[A(11, 0)] = () => new DispenseResult(DispenseOutcome.NotDispensed, true, "not connected", ChannelMissing: true);
+
+        await new DispenseOrchestrator(machine, new DispenseOrchestratorOptions { BlockChannelAfterFailure = false })
+            .RunAsync(new Inventory([bad, good]), new Dictionary<int, int> { [1] = 1 }, Light, Today);
+
+        Assert.True(bad.IsBlocked);
+    }
 }

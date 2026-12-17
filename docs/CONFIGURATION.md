@@ -58,6 +58,14 @@ Each payment module reads `config/kiosk.json` (sample: [`config/kiosk.sample.jso
 | `[DistributionV8] ModeEtudiant` | no longer relevant |
 | `[AGE] CARTEOBLIGATOIRE`, `[SPECIAL] BLOACC` | no longer used |
 
+## Failed dispenses
+
+`Dispensing.BlockChannelAfterFailure` (default true): a channel whose product did not fall is taken out of service
+until a refill or a reset from the manager screen. Set it to false to keep it on sale (a slightly stuck product
+often falls at the next sale): the channel is then only skipped for the rest of the current sale. A channel that is
+not connected or whose selection is not configured is blocked either way. The log line of each failed dispense
+gives the op. 204 state and, when the machine sends one, its data 4 (e.g. `Failed (9), data 4 = 4 MotorConsumptionError`).
+
 ## Customer accounts (SMOCLI)
 
 Off unless `Kiosk:Features:CustomerAccounts` is `true`. Accounts are created (with the age check) in the customers'

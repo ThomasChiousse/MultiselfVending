@@ -13,6 +13,11 @@ public sealed class Product
     public required LocalizedText Name { get; init; }
     public LocalizedText? Description { get; init; }
     public required int CategoryId { get; init; }
+
+    /// <summary>Optional second category: the product is shown in both.</summary>
+    public int? SecondCategoryId { get; init; }
+
+    public bool IsInCategory(int categoryId) => CategoryId == categoryId || SecondCategoryId == categoryId;
     public string? Barcode { get; init; }
     public IReadOnlyList<string> ImagePaths { get; init; } = [];
 
