@@ -137,3 +137,13 @@ public sealed class IngenicoLicenceTests
         finally { Directory.Delete(folder, true); }
     }
 }
+
+public sealed class IngenicoTextSearchTests
+{
+    [Fact]
+    public void Detects_ICU_which_hides_the_frame_markers_from_the_dll()
+    {
+        // Linux has no NLS: string search is ICU, exactly the case where CB.dll never sees the TPE's answers.
+        if (!OperatingSystem.IsWindows()) Assert.NotNull(IngenicoTextSearch.Problem());
+    }
+}

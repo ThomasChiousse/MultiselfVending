@@ -17,3 +17,24 @@ public static class IngenicoLicence
         return null;
     }
 }
+
+/// <summary>
+/// CB.dll finds the TPE's frames (STX "A" ... DLE ETX) with culture-sensitive <c>IndexOf</c>. Under ICU (the .NET
+/// default) control characters are ignored, so the DLL never recognises an answer: it does not acknowledge it, the
+/// TPE gives up after 3 s with EOT, and fin_initialisation never comes. Windows NLS (UseNls in the kiosk's
+/// runtimeconfig.json) searches them like .NET Framework did.
+/// </summary>
+public static class IngenicoTextSearch
+{
+    /// <summary>Null when the DLL can read frames in this process; otherwise what is wrong.</summary>
+    public static string? Problem()
+    {
+        const string frame = "\u0002Aj12\u0010\u0003x";
+        var start = frame.IndexOf("\u0002A", StringComparison.CurrentCulture);
+        var end = start < 0 ? -1 : frame.IndexOf("\u0010\u0003", start, StringComparison.CurrentCulture);
+        if (start == 0 && end == 5) return null;
+        return "Le kiosque ne tourne pas en mode de comparaison NLS (Vending.Kiosk.runtimeconfig.json doit contenir " +
+            "\"System.Globalization.UseNls\": true) : la DLL Ingenico ne reconnaîtra aucune réponse du TPE " +
+            $"(test : début {start}, fin {end}, attendu 0 et 5).";
+    }
+}

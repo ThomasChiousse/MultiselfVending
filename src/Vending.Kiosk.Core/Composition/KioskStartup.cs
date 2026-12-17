@@ -65,6 +65,12 @@ public sealed partial class KioskStartup(IServiceProvider services) : IAsyncDisp
             LogStartupWarning(licence);
             warnings.Add(licence + " Le paiement par carte ne fonctionnera pas.");
         }
+        if (terminal is Hardware.Payment.Ingenico.IngenicoTerminal
+            && Hardware.Payment.Ingenico.IngenicoTextSearch.Problem() is { } textSearch)
+        {
+            LogStartupWarning(textSearch);
+            warnings.Add(textSearch + " Le paiement par carte ne fonctionnera pas.");
+        }
 
         // Like the previous kiosk: the card terminal is initialised at start-up, not at the first payment.
         if (terminal is not null) _ = CheckTerminalAsync(terminal);

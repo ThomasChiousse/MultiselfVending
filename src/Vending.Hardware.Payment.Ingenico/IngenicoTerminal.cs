@@ -153,7 +153,8 @@ public sealed partial class IngenicoTerminal : IPaymentTerminal, IDisposable
         _driver.InitializationFinished += Handler;
         try
         {
-            LogInitializing(_options.PortName);
+            LogInitializing(_options.PortName, System.Globalization.CultureInfo.CurrentCulture.Name,
+                IngenicoTextSearch.Problem() is null ? "OK (NLS)" : "BROKEN (ICU): the DLL cannot read the TPE's frames");
             _driver.Initialize(_options.PortName);
             try
             {
@@ -186,8 +187,8 @@ public sealed partial class IngenicoTerminal : IPaymentTerminal, IDisposable
     [LoggerMessage(Level = LogLevel.Error, Message = "Ingenico: no {Reply} within {Timeout}")]
     private partial void LogTimeout(string reply, TimeSpan timeout);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Ingenico: initialize on {Port}")]
-    private partial void LogInitializing(string port);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Ingenico: initialize on {Port} (culture {Culture}, frame search {FrameSearch})")]
+    private partial void LogInitializing(string port, string culture, string frameSearch);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Ingenico: fin_initialisation = True, terminal usable")]
     private partial void LogInitialized();

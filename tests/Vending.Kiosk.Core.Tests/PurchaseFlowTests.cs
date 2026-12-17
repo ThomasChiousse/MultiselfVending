@@ -224,4 +224,24 @@ public class PurchaseFlowTests
         sale.RetryCommand.Execute(null);                          // next card is approved
         await Kiosk.Until(() => k.Shell.Current is ThanksViewModel);
     }
+
+    [Fact]
+    public async Task Declined_card_leaves_the_product_on_sale()
+    {
+        await using var k = await Kiosk.StartAsync();
+        k.Sim.Terminal!.NextAuthorization = Hardware.Abstractions.Payment.PaymentOutcome.Declined;
+        k.Shell.StartOrder();
+        k.Select("Boissons");
+        var before = k.Context.Inventory.Channels.Sum(c => c.IsBlocked ? 0 : c.TotalUnits);
+        k.Tile("Eau minérale 50 cl").AddCommand.Execute(null);
+        k.Shell.StartSale(PaymentMethod.Card);
+        var sale = (SaleViewModel)k.Shell.Current;
+        await Kiosk.Until(() => sale.Phase == SalePhase.Problem);
+
+        k.Shell.GoHome("test");
+        k.Shell.StartOrder();
+        k.Select("Boissons");
+        Assert.True(k.Tile("Eau minérale 50 cl").IsAvailable);
+        Assert.Equal(before, k.Context.Inventory.Channels.Sum(c => c.IsBlocked ? 0 : c.TotalUnits));
+    }
 }
